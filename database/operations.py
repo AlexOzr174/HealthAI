@@ -1,4 +1,5 @@
 # Операции с базой данных (CRUD)
+import json
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy import and_, func
 from datetime import datetime, date, timedelta
@@ -326,14 +327,35 @@ def get_recipes_by_category(category):
     finally:
         session.close()
 
+def _recipe_diet_list(recipe) -> list:
+    """Нормализует suitable_diets: SQLite/SQLAlchemy могут вернуть list или JSON-строку."""
+    raw = getattr(recipe, "suitable_diets", None) or []
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except (TypeError, ValueError, json.JSONDecodeError):
+            return []
+    if isinstance(raw, (list, tuple, set)):
+        return [str(item) for item in raw]
+    return []
+
+
+def _recipe_matches_diet(recipe, diet_type) -> bool:
+    if not diet_type:
+        return True
+    return str(diet_type) in _recipe_diet_list(recipe)
+
+
 def get_recipes_by_diet(diet_type):
-    """Получение рецептов, подходящих для определённой диеты"""
+    """Получение рецептов, подходящих для определённой диеты.
+
+    На SQLite JSON-колонка хранится как текст, поэтому SQLAlchemy contains()
+    не проверяет вхождение элемента массива. Фильтр выполняется в Python.
+    """
     session = get_session()
     try:
-        recipes = session.query(Recipe).filter(
-            Recipe.suitable_diets.contains([diet_type])
-        ).all()
-        return recipes
+        recipes = session.query(Recipe).all()
+        return [recipe for recipe in recipes if _recipe_matches_diet(recipe, diet_type)]
     finally:
         session.close()
 
@@ -352,13 +374,12 @@ def search_recipes(query, diet_type=None, category=None):
         recipes = session.query(Recipe).filter(
             Recipe.name.ilike(f'%{query}%')
         )
-        if diet_type:
-            recipes = recipes.filter(
-                Recipe.suitable_diets.contains([diet_type])
-            )
         if category:
             recipes = recipes.filter(Recipe.category == category)
-        return recipes.all()
+        found = recipes.all()
+        if diet_type:
+            found = [recipe for recipe in found if _recipe_matches_diet(recipe, diet_type)]
+        return found
     finally:
         session.close()
 
@@ -500,6 +521,9 @@ def unlock_achievement(user_id, achievement_name):
                 user.level = new_level
 
         session.commit()
+        # После commit атрибуты expire; refresh+expunge оставляют title доступным вне сессии.
+        session.refresh(achievement)
+        session.expunge(achievement)
         return achievement
     finally:
         session.close()

@@ -151,6 +151,7 @@ def test_recipes_database():
     # Рецепты для диеты №5
     diet5_recipes = get_recipes_by_diet('pevzner_5')
     print(f"✓ Рецептов для диеты №5: {len(diet5_recipes)}")
+    assert len(diet5_recipes) > 0, "Фильтр диеты №5 вернул 0 рецептов"
     
     # Проверка структуры рецепта
     if recipes:
@@ -236,7 +237,7 @@ def test_user_flow():
     print(f"✓ Серия дней обновлена: {streak}")
     
     # Разблокировка достижения
-    achievement = unlock_achievement(user_id, 'first_meal')
+    achievement = unlock_achievement(user_id, 'first_entry')
     if achievement:
         print(f"✓ Достижение разблокировано: {achievement.title}")
     else:
@@ -270,6 +271,7 @@ def test_recommender_system():
     # Рецепты для диеты
     diet_recipes = SimpleRecommender.get_diet_recipes('pevzner_5', count=5)
     print(f"✓ Рецептов для диеты №5: {len(diet_recipes)}")
+    assert len(diet_recipes) > 0, "Рекомендатель не нашёл рецепты для диеты №5"
     
     return True
 

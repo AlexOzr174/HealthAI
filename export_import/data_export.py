@@ -1,8 +1,10 @@
 # Модуль экспорта/импорта данных для HealthAI
 # Поддержка CSV, JSON, PDF отчётов
 
+import os
 import sys
-sys.path.insert(0, '/workspace')
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, _ROOT)
 
 from datetime import datetime, date, timedelta
 from database.operations import get_meals_by_date_range, get_user, get_all_products, get_all_recipes
@@ -30,7 +32,7 @@ class DataExporter:
         self.user_id = user_id
         self.user = get_user(user_id)
         
-    def export_to_csv(self, days=30, output_path='/workspace/export_import/meals_export.csv'):
+    def export_to_csv(self, days=30, output_path=os.path.join(_ROOT, 'export_import', 'meals_export.csv')):
         """Экспорт приёмов пищи в CSV"""
         end_date = date.today()
         start_date = end_date - timedelta(days=days-1)
@@ -62,7 +64,7 @@ class DataExporter:
         
         return output_path
     
-    def export_to_json_full(self, output_path='/workspace/export_import/full_export.json'):
+    def export_to_json_full(self, output_path=os.path.join(_ROOT, 'export_import', 'full_export.json')):
         """Полный экспорт всех данных пользователя в JSON"""
         end_date = date.today()
         start_date = date(2020, 1, 1)  # Все данные
@@ -115,7 +117,7 @@ class DataExporter:
         
         return output_path
     
-    def export_products_to_csv(self, output_path='/workspace/export_import/products_export.csv'):
+    def export_products_to_csv(self, output_path=os.path.join(_ROOT, 'export_import', 'products_export.csv')):
         """Экспорт всех продуктов в CSV"""
         products = get_all_products()
         
@@ -144,7 +146,7 @@ class DataExporter:
         
         return output_path
     
-    def export_recipes_to_csv(self, output_path='/workspace/export_import/recipes_export.csv'):
+    def export_recipes_to_csv(self, output_path=os.path.join(_ROOT, 'export_import', 'recipes_export.csv')):
         """Экспорт всех рецептов в CSV"""
         recipes = get_all_recipes()
         
@@ -173,7 +175,7 @@ class DataExporter:
         
         return output_path
     
-    def create_pdf_report(self, days=7, output_path='/workspace/export_import/nutrition_report.pdf'):
+    def create_pdf_report(self, days=7, output_path=os.path.join(_ROOT, 'export_import', 'nutrition_report.pdf')):
         """Создание PDF отчёта о питании"""
         if not HAS_REPORTLAB:
             print("❌ ReportLab не установлен")

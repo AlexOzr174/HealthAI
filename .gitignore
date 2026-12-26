@@ -24,6 +24,10 @@ Thumbs.db
 .vscode/
 *.swp
 
+# Aider and local assistant caches
+.aider*
+.aider.tags.cache.v4/
+
 # Project
 registry/
 .cursor/debug-*.log
@@ -36,7 +40,13 @@ database/*.db
 get-pip.py
 startup_report.json
 export_import/*.pdf
+export_import/*.csv
+export_import/*.json
 analytics/*.png
+analytics/*.json
+exports/
+notifications/
+test_full_cycle.db
 
 # Локальные веса ML в assets (при необходимости положить свои — не коммитить бинарники)
 assets/models/*.onnx

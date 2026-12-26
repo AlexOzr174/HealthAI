@@ -1,8 +1,10 @@
 # Модуль аналитики и визуализации для HealthAI
 # Графики, тренды и прогнозы питания
 
+import os
 import sys
-sys.path.insert(0, '/workspace')
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, _ROOT)
 
 from datetime import datetime, date, timedelta
 from database.operations import get_meals_by_date_range, get_user, get_today_meals
@@ -193,7 +195,7 @@ class NutritionAnalytics:
             }
         }
     
-    def create_weekly_chart(self, output_path='/workspace/analytics/weekly_calories.png'):
+    def create_weekly_chart(self, output_path=os.path.join(_ROOT, 'analytics', 'weekly_calories.png')):
         """Создать график калорий за неделю"""
         if not HAS_MATPLOTLIB or not HAS_PANDAS:
             return None
@@ -238,7 +240,7 @@ class NutritionAnalytics:
         
         return output_path
     
-    def create_macros_pie_chart(self, output_path='/workspace/analytics/macros_pie.png'):
+    def create_macros_pie_chart(self, output_path=os.path.join(_ROOT, 'analytics', 'macros_pie.png')):
         """Создать круговую диаграмму макронутриентов"""
         if not HAS_MATPLOTLIB:
             return None
@@ -264,7 +266,7 @@ class NutritionAnalytics:
         
         return output_path
     
-    def create_weight_projection_chart(self, current_weight, target_weight, days=30, output_path='/workspace/analytics/weight_projection.png'):
+    def create_weight_projection_chart(self, current_weight, target_weight, days=30, output_path=os.path.join(_ROOT, 'analytics', 'weight_projection.png')):
         """Создать график прогноза веса"""
         if not HAS_MATPLOTLIB:
             return None
@@ -299,7 +301,7 @@ class NutritionAnalytics:
         
         return output_path
     
-    def export_to_json(self, days=30, output_path='/workspace/analytics/nutrition_data.json'):
+    def export_to_json(self, days=30, output_path=os.path.join(_ROOT, 'analytics', 'nutrition_data.json')):
         """Экспорт данных в JSON"""
         end_date = date.today()
         start_date = end_date - timedelta(days=days-1)

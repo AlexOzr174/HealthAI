@@ -3,7 +3,7 @@
 **HealthAI** — это десктопное приложение на Python для отслеживания питания, планирования рациона и получения персональных рекомендаций по здоровому питанию. Приложение сочетает медицинские стандарты (диеты по Певзнеру) с современными технологиями персонализации.
 
 ![HealthAI](https://img.shields.io/badge/HealthAI-v1.0.0-green)
-![Python](https://img.shields.io/badge/Python-3.9+-blue)
+![Python](https://img.shields.io/badge/Python-3.10--3.13-blue)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
 
 ## Модели ML (`models/`)
@@ -11,7 +11,7 @@
 | Путь | Назначение |
 |------|------------|
 | `models/ollama/` | Веса Ollama (скачиваются скриптами launch/setup; чат и пояснения к фото) |
-| `models/vision/resnet50.pth` | Веса ResNet50 (фото еды → ImageNet → нутриенты) |
+| `models/vision/resnet50.pth` | Необязательные локальные веса ResNet50. Если файла нет, приложение загружает официальные `ResNet50_Weights.DEFAULT` из torchvision |
 | `models/vision/imagenet_classes.txt` | Подписи классов ImageNet |
 
 Переопределение пути к весам фото: `HEALTHAI_FOOD_MODEL_PATH` в `settings.env`. Параметры Ollama: `HEALTHAI_OLLAMA_*`.
@@ -53,7 +53,7 @@
 - Экспорт списка в текстовый файл
 
 ### 📚 База рецептов
-- 50+ готовых рецептов с расчётом на порцию
+- 14 стартовых рецептов с расчётом на порцию; базу можно расширить скриптом `database/expand_database.py`
 - Фильтрация по категориям (завтрак, обед, ужин, перекус)
 - Поиск по названию и ингредиентам
 - Информация о калорийности и БЖУ
@@ -93,7 +93,7 @@
 ## 🚀 Установка
 
 ### Требования
-- Python 3.9 или выше
+- Python 3.10–3.13 (проверено с 3.12)
 - pip (менеджер пакетов Python)
 - Минимум 100 МБ свободного места
 
@@ -123,83 +123,34 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Или установите пакеты вручную:
-
-```bash
-pip install PyQt6==6.6.1
-pip install SQLAlchemy==2.0.25
-pip install pandas==2.1.4
-pip install numpy==1.26.3
-pip install matplotlib==3.8.3
-pip install scikit-learn==1.4.1
-pip install PyYAML==6.0.1
-```
-
 ## ▶️ Запуск
 
-### Windows
+Из корня репозитория:
+
 ```bash
-python healthai/main.py
+python3 main.py
 ```
 
-### macOS / Linux
-```bash
-python3 healthai/main.py
-```
-
-Или из директории проекта:
-```bash
-cd healthai
-python main.py
-```
+Либо через скрипты запуска: `./launch.sh` (macOS), `./launch_linux.sh`, `launch.bat` (Windows).
 
 **Продакшен / отладка:** логи в консоль через стандартный `logging` (уровень INFO). Для подробного вывода (в т.ч. отладочных сообщений UI) задайте переменную окружения `HEALTHAI_DEBUG=1`. Промпты Ollama вынесены в `core/ollama_prompts.py`.
 
 ## 📁 Структура проекта
 
 ```
-healthai/
+HealthAI/
 ├── main.py                    # Точка входа в приложение
 ├── requirements.txt           # Зависимости проекта
 ├── README.md                  # Документация
+├── LICENSE                    # MIT
 │
-├── config/
-│   ├── __init__.py
-│   └── settings.py            # Настройки и константы
-│
-├── database/
-│   ├── __init__.py
-│   ├── models.py              # Модели SQLAlchemy
-│   ├── init_db.py             # Инициализация БД и начальные данные
-│   └── operations.py          # CRUD операции
-│
-├── core/
-│   ├── __init__.py
-│   ├── calculator.py          # Расчёты калорий и БЖУ
-│   ├── pevzner.py             # Диеты по Певзнеру
-│   └── recommender.py         # Рекомендательная система
-│
-├── ui/
-│   ├── __init__.py
-│   ├── main_window.py         # Главное окно
-│   ├── styles.py              # Стили и темы
-│   │
-│   ├── pages/
-│   │   ├── __init__.py
-│   │   ├── onboarding.py      # Первичная настройка
-│   │   ├── dashboard.py       # Главная страница
-│   │   ├── diary.py           # Дневник питания
-│   │   ├── planner.py         # Планировщик
-│   │   ├── recipes.py         # База рецептов
-│   │   └── achievements.py    # Достижения
-│   │
-│   └── components/
-│       ├── __init__.py
-│       └── dialogs.py         # Диалоговые окна
-│
-└── assets/                    # (опционально) Ресурсы
-    ├── products.json
-    └── recipes.json
+├── config/settings.py         # Настройки и константы
+├── database/                  # Модели, инициализация, CRUD
+├── core/                      # Калькулятор, диеты, фото, экспорт
+├── ai_engine/                 # Чат, прогноз веса, генерация рецептов
+├── ui/                        # PyQt6: окно, страницы, виджеты
+├── models/vision/             # ImageNet-классы и необязательные веса
+└── assets/                    # Иконка и расширенные продукты
 ```
 
 ## 🛠 Технологии
@@ -252,7 +203,7 @@ Content-based filtering на основе:
 
 ## 📝 Лицензия
 
-MIT License — свободное использование для личных и коммерческих целей.
+MIT License — текст в файле [LICENSE](LICENSE). Свободное использование для личных и коммерческих целей.
 
 ## 🤝 Вклад в проект
 

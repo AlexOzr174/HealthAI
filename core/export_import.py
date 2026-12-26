@@ -71,9 +71,11 @@ class DataExporter:
             ])
 
             for meal in meals:
+                meal_date = getattr(meal, "meal_date", None) or getattr(meal, "date", None)
+                meal_time = getattr(meal, "meal_time", None) or getattr(meal, "time", None)
                 writer.writerow([
-                    meal.date.strftime('%Y-%m-%d'),
-                    meal.time.strftime('%H:%M'),
+                    meal_date.strftime('%Y-%m-%d') if meal_date else '',
+                    meal_time.strftime('%H:%M') if meal_time else '',
                     meal.name,
                     meal.meal_type,
                     meal.calories,
@@ -167,9 +169,11 @@ class DataExporter:
         if include_history:
             meals = get_meals_by_date_range(self.user_id, date(2000, 1, 1), date.today())
             for meal in meals:
+                meal_date = getattr(meal, "meal_date", None) or getattr(meal, "date", None)
+                meal_time = getattr(meal, "meal_time", None) or getattr(meal, "time", None)
                 data['meals'].append({
-                    'date': meal.date.isoformat(),
-                    'time': meal.time.isoformat(),
+                    'date': meal_date.isoformat() if meal_date else '',
+                    'time': meal_time.isoformat() if meal_time else '',
                     'name': meal.name,
                     'meal_type': meal.meal_type,
                     'calories': meal.calories,
@@ -295,8 +299,9 @@ class DataExporter:
         meals_data = [['Время', 'Название', 'Ккал', 'Б', 'Ж', 'У']]
 
         for meal in today_meals[-10:]:  # Последние 10 записей
+            meal_time = getattr(meal, "meal_time", None) or getattr(meal, "time", None)
             meals_data.append([
-                meal.time.strftime('%H:%M'),
+                meal_time.strftime('%H:%M') if meal_time else '',
                 meal.name[:30],
                 str(int(meal.calories)),
                 f"{meal.protein:.0f}",
@@ -347,7 +352,12 @@ class DataExporter:
         total_carbs = sum(m.carbs for m in meals)
 
         # Группировка по дням
-        days = set(m.date for m in meals)
+        days = set()
+        for m in meals:
+            meal_date = getattr(m, "meal_date", None) or getattr(m, "date", None)
+            if meal_date is None:
+                continue
+            days.add(meal_date.date() if hasattr(meal_date, "date") else meal_date)
         num_days = len(days) if days else 1
 
         return {

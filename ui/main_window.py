@@ -24,6 +24,7 @@ try:
     from ui.pages.ai_chat import AIChatPage
     from ui.pages.analytics import AnalyticsPage
     from ui.pages.photo_analysis import PhotoAnalysisPage
+    from ui.pages.achievements import AchievementsPage
     from ui.pages.settings_notifications import SettingsNotificationsPage
     from ui.pages.settings_diets import SpecialDietsPage
     from ui.pages.settings_api import APIIntegrationPage
@@ -214,6 +215,7 @@ class MainWindow(QMainWindow):
             ("🤖 AI Нутрициолог", AIChatPage),
             ("📈 Аналитика", AnalyticsPage),
             ("📸 Фото еды", PhotoAnalysisPage),
+            ("🏆 Достижения", AchievementsPage),
             ("⚙️ Настройки", None)
         ]
 
