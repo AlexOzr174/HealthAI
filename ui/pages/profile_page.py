@@ -44,6 +44,7 @@ except ImportError:
 from core.calculator import calculate_bmr, calculate_tdee, calculate_target_calories
 from database.operations import update_user_fields, get_user
 from ui.components.press_feedback import attach_press_flash
+from ui.styles import card_stylesheet
 
 
 class ProfilePage(QWidget):
@@ -98,8 +99,12 @@ class ProfilePage(QWidget):
         form_layout = QVBoxLayout(inner)
 
         box = QFrame()
+        box.setObjectName("profileFormCard")
         box.setStyleSheet(
-            f"QFrame {{ background: {COLORS.get('surface', '#fff')}; border-radius: 12px; padding: 16px; }}"
+            card_stylesheet(
+                "profileFormCard",
+                f"background: {COLORS.get('surface', '#fff')}; border-radius: 12px; padding: 16px;",
+            )
         )
         fl = QFormLayout(box)
         fl.setSpacing(12)

@@ -33,6 +33,7 @@ except ImportError:
     }
 
 from database.operations import get_meals_by_date_range
+from ui.styles import card_stylesheet
 
 
 def _calories_chart_png_bytes(
@@ -94,14 +95,16 @@ class AnalyticsPage(QWidget):
         layout.addWidget(title)
 
         filter_frame = QFrame()
+        filter_frame.setObjectName("analyticsFilterCard")
         filter_frame.setStyleSheet(
-            f"""
-            QFrame {{
+            card_stylesheet(
+                "analyticsFilterCard",
+                f"""
                 background-color: {COLORS['surface']};
                 border-radius: 12px;
                 padding: 12px;
-            }}
-        """
+            """,
+            )
         )
         filter_layout = QHBoxLayout(filter_frame)
 
@@ -193,8 +196,12 @@ class AnalyticsPage(QWidget):
         days_count = len(dates)
 
         stats_frame = QFrame()
+        stats_frame.setObjectName("analyticsStatsCard")
         stats_frame.setStyleSheet(
-            f"background-color: {COLORS['surface']}; border-radius: 12px; padding: 16px;"
+            card_stylesheet(
+                "analyticsStatsCard",
+                f"background-color: {COLORS['surface']}; border-radius: 12px; padding: 16px;",
+            )
         )
         stats_layout = QHBoxLayout(stats_frame)
 
@@ -241,8 +248,12 @@ class AnalyticsPage(QWidget):
             else:
                 ch = f"изменение веса за неделю ~0 кг (вес ~{fc['projected_weight_kg']:.1f} кг)"
             pred_frame = QFrame()
+            pred_frame.setObjectName("analyticsForecastCard")
             pred_frame.setStyleSheet(
-                f"background-color: {COLORS['surface']}; border-radius: 12px; padding: 16px;"
+                card_stylesheet(
+                    "analyticsForecastCard",
+                    f"background-color: {COLORS['surface']}; border-radius: 12px; padding: 16px;",
+                )
             )
             pred_layout = QVBoxLayout(pred_frame)
             pt = QLabel("🔮 Прогноз на 7 дней по балансу калорий (~7700 ккал ≈ 1 кг)")
@@ -264,14 +275,16 @@ class AnalyticsPage(QWidget):
 
     def add_calories_chart(self, dates, calories, target):
         chart_frame = QFrame()
+        chart_frame.setObjectName("analyticsChartCard")
         chart_frame.setStyleSheet(
-            f"""
-            QFrame {{
+            card_stylesheet(
+                "analyticsChartCard",
+                f"""
                 background-color: {COLORS['surface']};
                 border-radius: 12px;
                 padding: 16px;
-            }}
-        """
+            """,
+            )
         )
         layout = QVBoxLayout(chart_frame)
         title = QLabel("📊 Калории по дням")

@@ -11,7 +11,7 @@ from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QFont
 
 from ui.font_helpers import emoji_font_family, ui_font_family
-from ui.styles import Styles
+from ui.styles import Styles, card_stylesheet
 from ui.components.dialogs import show_error, show_message, show_warning
 from core.config import get_api_keys, save_api_credentials
 from core.services.nutrition_api import NutritionAPI
@@ -207,14 +207,18 @@ class APIIntegrationPage(QWidget):
 
         # Предупреждение
         info_box = QFrame()
-        info_box.setStyleSheet("""
-            QFrame {
+        info_box.setObjectName("apiInfoCard")
+        info_box.setStyleSheet(
+            card_stylesheet(
+                "apiInfoCard",
+                """
                 background-color: #e8f4fd;
                 border-left: 4px solid #3498db;
                 border-radius: 8px;
                 padding: 15px;
-            }
-        """)
+            """,
+            )
+        )
         info_layout = QVBoxLayout(info_box)
         info_layout.setSpacing(5)
 

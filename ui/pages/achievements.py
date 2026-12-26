@@ -28,6 +28,7 @@ from database.operations import (get_user, get_user_achievements,
                                  get_available_achievements, get_all_achievements,
                                  get_today_meals)
 from database.models import Achievement
+from ui.styles import card_stylesheet
 
 
 class AchievementCard(QFrame):
@@ -43,25 +44,32 @@ class AchievementCard(QFrame):
         self.setMinimumSize(140, 160)
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
 
+        self.setObjectName("achievementCard")
         if self.unlocked:
-            self.setStyleSheet(f"""
-                QFrame {{
+            self.setStyleSheet(
+                card_stylesheet(
+                    "achievementCard",
+                    f"""
                     background-color: {COLORS['warning_light']}40;
                     border: 2px solid {COLORS['warning']};
                     border-radius: 12px;
                     padding: 12px;
-                }}
-            """)
+                """,
+                )
+            )
         else:
-            self.setStyleSheet(f"""
-                QFrame {{
+            self.setStyleSheet(
+                card_stylesheet(
+                    "achievementCard",
+                    f"""
                     background-color: {COLORS['surface']};
                     border: 1px solid {COLORS['border']};
                     border-radius: 12px;
                     padding: 12px;
                     opacity: 0.6;
-                }}
-            """)
+                """,
+                )
+            )
 
         layout = QVBoxLayout(self)
         layout.setSpacing(8)
@@ -135,8 +143,11 @@ class AchievementsPage(QWidget):
 
     def create_profile_section(self) -> QFrame:
         frame = QFrame()
-        frame.setStyleSheet(f"""
-            QFrame {{
+        frame.setObjectName("achievementsProfileCard")
+        frame.setStyleSheet(
+            card_stylesheet(
+                "achievementsProfileCard",
+                f"""
                 background-color: qlineargradient(
                     x1:0, y1:0, x2:1, y2:0,
                     stop:0 {COLORS['primary_dark']},
@@ -144,8 +155,9 @@ class AchievementsPage(QWidget):
                 );
                 border-radius: 16px;
                 padding: 20px;
-            }}
-        """)
+            """,
+            )
+        )
 
         layout = QHBoxLayout(frame)
 
@@ -221,13 +233,17 @@ class AchievementsPage(QWidget):
 
     def create_stats_section(self) -> QFrame:
         frame = QFrame()
-        frame.setStyleSheet(f"""
-            QFrame {{
+        frame.setObjectName("achievementsStatsCard")
+        frame.setStyleSheet(
+            card_stylesheet(
+                "achievementsStatsCard",
+                f"""
                 background-color: {COLORS['surface']};
                 border-radius: 12px;
                 padding: 16px;
-            }}
-        """)
+            """,
+            )
+        )
 
         layout = QHBoxLayout(frame)
         layout.setSpacing(24)
@@ -289,13 +305,17 @@ class AchievementsPage(QWidget):
 
         # Разблокированные
         unlocked_frame = QFrame()
-        unlocked_frame.setStyleSheet(f"""
-            QFrame {{
+        unlocked_frame.setObjectName("achievementsUnlockedSection")
+        unlocked_frame.setStyleSheet(
+            card_stylesheet(
+                "achievementsUnlockedSection",
+                f"""
                 background-color: {COLORS['primary_light']}20;
                 border-radius: 12px;
                 padding: 16px;
-            }}
-        """)
+            """,
+            )
+        )
         unlocked_layout = QVBoxLayout(unlocked_frame)
         unlocked_title = QLabel("✅ Разблокировано")
         unlocked_title.setStyleSheet(f"""
@@ -319,13 +339,17 @@ class AchievementsPage(QWidget):
 
         # Доступные
         available_frame = QFrame()
-        available_frame.setStyleSheet(f"""
-            QFrame {{
+        available_frame.setObjectName("achievementsAvailableSection")
+        available_frame.setStyleSheet(
+            card_stylesheet(
+                "achievementsAvailableSection",
+                f"""
                 background-color: {COLORS['background']};
                 border-radius: 12px;
                 padding: 16px;
-            }}
-        """)
+            """,
+            )
+        )
         available_layout = QVBoxLayout(available_frame)
         available_title = QLabel("🎯 Доступные")
         available_title.setStyleSheet(f"""
