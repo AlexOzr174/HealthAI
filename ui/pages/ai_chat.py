@@ -393,7 +393,7 @@ class AIChatPage(QWidget):
 
         self.chat_area = QScrollArea()
         self.chat_area.setWidgetResizable(True)
-        self.chat_area.setStyleSheet("border: none; background-color: transparent;")
+        self.chat_area.setStyleSheet("QScrollArea { border: none; background-color: transparent; }")
 
         self.chat_container = QWidget()
         self.chat_layout = QVBoxLayout(self.chat_container)

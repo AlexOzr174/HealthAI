@@ -308,7 +308,7 @@ class RecipesPage(QWidget):
 
     def create_recipes_grid(self) -> QFrame:
         frame = QFrame()
-        frame.setStyleSheet("background-color: transparent;")
+        frame.setStyleSheet("QFrame { background-color: transparent; }")
         layout = QVBoxLayout(frame)
 
         self.recipes_count = QLabel("Все рецепты")
@@ -318,7 +318,7 @@ class RecipesPage(QWidget):
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
-        scroll.setStyleSheet("background-color: transparent; border: none;")
+        scroll.setStyleSheet("QScrollArea { background-color: transparent; border: none; }")
         self.recipes_container = QWidget()
         self.recipes_layout = QGridLayout(self.recipes_container)
         self.recipes_layout.setSpacing(12)

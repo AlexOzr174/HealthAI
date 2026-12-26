@@ -7,6 +7,7 @@ import os
 import sys
 
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
+os.environ["HEALTHAI_ALLOW_OFFSCREEN"] = "1"
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 print("=" * 70)

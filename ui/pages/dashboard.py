@@ -2,9 +2,12 @@
 # Страница главного дашборда
 from PyQt6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel,
                              QFrame, QGridLayout, QPushButton, QProgressBar,
-                             QSpacerItem, QSizePolicy, QListWidget, QListWidgetItem)
+                             QSpacerItem, QSizePolicy, QListWidget, QListWidgetItem,
+                             QScrollArea)
 from PyQt6.QtCore import Qt
 from datetime import datetime, date
+
+from ui.styles import card_stylesheet
 
 # Импорт конфигурации (если COLORS нет, создадим fallback)
 try:
@@ -51,8 +54,18 @@ class DashboardPage(QWidget):
 
     def setup_ui(self):
         """Настройка интерфейса"""
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+
+        body = QWidget()
+        layout = QVBoxLayout(body)
+        layout.setContentsMargins(0, 0, 8, 0)
         layout.setSpacing(20)
 
         # Верхняя панель с приветствием
@@ -69,14 +82,19 @@ class DashboardPage(QWidget):
 
         # Карточки статистики
         stats_frame = self.create_stats_cards()
+        stats_frame.setMinimumHeight(280)
+        stats_frame.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
         left_layout.addWidget(stats_frame)
 
         water_frame = self.create_water_frame()
+        water_frame.setMinimumHeight(72)
         left_layout.addWidget(water_frame)
 
         # График БЖУ
         macro_frame = self.create_macro_chart()
+        macro_frame.setMinimumHeight(140)
         left_layout.addWidget(macro_frame)
+        left_layout.addStretch()
 
         content_layout.addLayout(left_layout, stretch=1)
 
@@ -86,15 +104,19 @@ class DashboardPage(QWidget):
 
         # Рекомендации рецептов
         recommendations_frame = self.create_recommendations_frame()
+        recommendations_frame.setMinimumHeight(220)
         right_layout.addWidget(recommendations_frame, stretch=1)
 
         # Последние приёмы пищи
         meals_frame = self.create_recent_meals_frame()
+        meals_frame.setMinimumHeight(220)
         right_layout.addWidget(meals_frame, stretch=1)
 
         content_layout.addLayout(right_layout, stretch=1)
 
         layout.addLayout(content_layout)
+        scroll.setWidget(body)
+        outer.addWidget(scroll)
 
     def refresh(self):
         """Обновление данных страницы"""
@@ -163,17 +185,19 @@ class DashboardPage(QWidget):
     def create_greeting_frame(self) -> QFrame:
         """Создание рамки приветствия"""
         frame = QFrame()
-        frame.setStyleSheet(f"""
-            QFrame {{
+        frame.setObjectName("greetingCard")
+        frame.setStyleSheet(card_stylesheet(
+            "greetingCard",
+            """
                 background-color: qlineargradient(
                     x1:0, y1:0, x2:1, y2:0,
-                    stop:0 {COLORS['primary']},
-                    stop:1 {COLORS['primary_light']}
+                    stop:0 #146B4C,
+                    stop:1 #1F8A64
                 );
-                border-radius: 16px;
+                border-radius: 20px;
                 padding: 24px;
-            }}
-        """)
+            """,
+        ))
 
         layout = QHBoxLayout(frame)
 
@@ -218,38 +242,40 @@ class DashboardPage(QWidget):
     def create_stats_cards(self) -> QFrame:
         """Создание карточек статистики"""
         frame = QFrame()
-        frame.setStyleSheet(f"""
-            QFrame {{
+        frame.setObjectName("statsCard")
+        frame.setStyleSheet(card_stylesheet(
+            "statsCard",
+            f"""
                 background-color: {COLORS['surface']};
                 border-radius: 12px;
                 padding: 16px;
-            }}
-        """)
+            """,
+        ))
 
         layout = QGridLayout(frame)
         layout.setSpacing(12)
 
         # Калории
         calories_card = self.create_stat_card(
-            "🔥", "Калории", "0", COLORS['primary'], COLORS['primary_light'] + "30"
+            "🔥", "Калории", "0", "#1F8A64", "#E7F6EF"
         )
         layout.addWidget(calories_card, 0, 0, 1, 2)
 
         # Белки
         protein_card = self.create_stat_card(
-            "🥩", "Белки", "0г", COLORS['error'], COLORS['error_light']
+            "🥩", "Белки", "0г", "#C4473A", "#FDECEA"
         )
         layout.addWidget(protein_card, 1, 0)
 
         # Жиры
         fat_card = self.create_stat_card(
-            "🥑", "Жиры", "0г", COLORS['warning'], COLORS['warning_light']
+            "🥑", "Жиры", "0г", "#C47B12", "#FFF4E5"
         )
         layout.addWidget(fat_card, 1, 1)
 
         # Углеводы
         carbs_card = self.create_stat_card(
-            "🍚", "Углеводы", "0г", COLORS['secondary'], COLORS['secondary_light']
+            "🍚", "Углеводы", "0г", "#C45B32", "#FDEDE6"
         )
         layout.addWidget(carbs_card, 1, 2)
 
@@ -258,13 +284,15 @@ class DashboardPage(QWidget):
     def create_water_frame(self) -> QFrame:
         """Карточка учёта воды за день"""
         frame = QFrame()
-        frame.setStyleSheet(f"""
-            QFrame {{
+        frame.setObjectName("waterCard")
+        frame.setStyleSheet(card_stylesheet(
+            "waterCard",
+            f"""
                 background-color: {COLORS['surface']};
                 border-radius: 12px;
                 padding: 16px;
-            }}
-        """)
+            """,
+        ))
         layout = QHBoxLayout(frame)
         layout.setSpacing(12)
 
@@ -278,12 +306,22 @@ class DashboardPage(QWidget):
         layout.addStretch()
 
         minus_btn = QPushButton("−")
-        minus_btn.setFixedSize(36, 36)
+        minus_btn.setFixedSize(40, 40)
+        minus_btn.setStyleSheet("""
+            QPushButton {
+                padding: 0px;
+                min-width: 40px;
+                min-height: 40px;
+                font-size: 20px;
+                font-weight: 700;
+            }
+        """)
         minus_btn.clicked.connect(lambda: self._change_water(-1))
         layout.addWidget(minus_btn)
 
         plus_btn = QPushButton("+ стакан")
         plus_btn.setObjectName("primaryBtn")
+        plus_btn.setMinimumSize(120, 40)
         plus_btn.clicked.connect(lambda: self._change_water(1))
         layout.addWidget(plus_btn)
 
@@ -306,39 +344,57 @@ class DashboardPage(QWidget):
                          accent_color: str, bg_color: str) -> QFrame:
         """Создание карточки статистики"""
         card = QFrame()
+        card.setObjectName("statTile")
+        card.setMinimumHeight(108 if title != "Калории" else 132)
+        card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
         card.setStyleSheet(f"""
-            QFrame {{
+            QFrame#statTile {{
                 background-color: {bg_color};
-                border-radius: 12px;
-                padding: 12px;
+                border-radius: 14px;
+                border: 1px solid #E1EAE5;
+            }}
+            QLabel {{
+                background: transparent;
+                color: #163028;
+                padding: 0px;
+                border: none;
             }}
         """)
 
         layout = QVBoxLayout(card)
+        layout.setContentsMargins(14, 12, 14, 12)
         layout.setSpacing(4)
 
         icon_label = QLabel(icon)
-        icon_label.setStyleSheet("font-size: 24px;")
+        icon_label.setMinimumHeight(26)
+        icon_label.setStyleSheet("font-size: 22px; color: #163028; background: transparent;")
         layout.addWidget(icon_label)
 
         title_label = QLabel(title)
-        title_label.setStyleSheet(f"""
+        title_label.setMinimumHeight(18)
+        title_label.setStyleSheet("""
             font-size: 12px;
-            color: {COLORS['text_secondary']};
+            color: #3D5248;
+            font-weight: 600;
+            background: transparent;
         """)
         layout.addWidget(title_label)
 
         if title == "Калории":
             self.calories_consumed = QLabel(value)
-            self.calories_consumed.setStyleSheet(f"""
+            self.calories_consumed.setMinimumHeight(36)
+            self.calories_consumed.setStyleSheet("""
                 font-size: 28px;
                 font-weight: bold;
-                color: {accent_color};
+                color: #163028;
+                background: transparent;
             """)
             self.calories_target = QLabel("/ 0 ккал")
-            self.calories_target.setStyleSheet(f"""
+            self.calories_target.setMinimumHeight(18)
+            self.calories_target.setStyleSheet("""
                 font-size: 12px;
-                color: {COLORS['text_secondary']};
+                color: #3D5248;
+                background: transparent;
             """)
             calorie_layout = QVBoxLayout()
             calorie_layout.addWidget(self.calories_consumed)
@@ -358,14 +414,17 @@ class DashboardPage(QWidget):
                     border-radius: 6px;
                 }}
             """)
+            self.calorie_progress.setMinimumHeight(10)
             self.calorie_progress.setValue(0)
             layout.addWidget(self.calorie_progress)
         else:
             value_label = QLabel(value)
-            value_label.setStyleSheet(f"""
+            value_label.setMinimumHeight(28)
+            value_label.setStyleSheet("""
                 font-size: 20px;
                 font-weight: bold;
-                color: {accent_color};
+                color: #163028;
+                background: transparent;
             """)
             layout.addWidget(value_label)
 
@@ -381,13 +440,15 @@ class DashboardPage(QWidget):
     def create_macro_chart(self) -> QFrame:
         """Создание визуализации БЖУ"""
         frame = QFrame()
-        frame.setStyleSheet(f"""
-            QFrame {{
+        frame.setObjectName("macroCard")
+        frame.setStyleSheet(card_stylesheet(
+            "macroCard",
+            f"""
                 background-color: {COLORS['surface']};
                 border-radius: 12px;
                 padding: 16px;
-            }}
-        """)
+            """,
+        ))
 
         layout = QVBoxLayout(frame)
 
@@ -472,13 +533,15 @@ class DashboardPage(QWidget):
     def create_recommendations_frame(self) -> QFrame:
         """Создание рамки рекомендаций"""
         frame = QFrame()
-        frame.setStyleSheet(f"""
-            QFrame {{
+        frame.setObjectName("recsCard")
+        frame.setStyleSheet(card_stylesheet(
+            "recsCard",
+            f"""
                 background-color: {COLORS['surface']};
                 border-radius: 12px;
                 padding: 16px;
-            }}
-        """)
+            """,
+        ))
 
         layout = QVBoxLayout(frame)
 
@@ -512,13 +575,15 @@ class DashboardPage(QWidget):
     def create_recent_meals_frame(self) -> QFrame:
         """Создание рамки последних приёмов пищи"""
         frame = QFrame()
-        frame.setStyleSheet(f"""
-            QFrame {{
+        frame.setObjectName("mealsCard")
+        frame.setStyleSheet(card_stylesheet(
+            "mealsCard",
+            f"""
                 background-color: {COLORS['surface']};
                 border-radius: 12px;
                 padding: 16px;
-            }}
-        """)
+            """,
+        ))
 
         layout = QVBoxLayout(frame)
 

@@ -8,6 +8,7 @@ from PyQt6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel,
 from PyQt6.QtCore import Qt, pyqtSignal
 
 from ui.components.press_feedback import attach_press_flash
+from ui.styles import card_stylesheet
 from ui.dialog_chrome import STANDARD_LIGHT_FORM_DIALOG_QSS, apply_light_dialog_chrome
 from datetime import datetime, date, timedelta
 
@@ -242,13 +243,15 @@ class DiaryPage(QWidget):
     def create_date_selector(self) -> QFrame:
         """Создание выбора даты"""
         frame = QFrame()
-        frame.setStyleSheet(f"""
-            QFrame {{
+        frame.setObjectName("diaryDateCard")
+        frame.setStyleSheet(card_stylesheet(
+            "diaryDateCard",
+            f"""
                 background-color: {COLORS['surface']};
                 border-radius: 12px;
                 padding: 12px;
-            }}
-        """)
+            """,
+        ))
 
         layout = QHBoxLayout(frame)
 
@@ -262,6 +265,7 @@ class DiaryPage(QWidget):
                 border: 2px solid #2C3E50;
                 border-radius: 8px;
                 font-size: 16px;
+                padding: 0px;
             }}
             QPushButton:hover {{ background-color: {COLORS['border']}; }}
         """)
@@ -287,6 +291,7 @@ class DiaryPage(QWidget):
                 border: 2px solid #2C3E50;
                 border-radius: 8px;
                 font-size: 16px;
+                padding: 0px;
             }}
             QPushButton:hover {{ background-color: {COLORS['border']}; }}
         """)
@@ -321,8 +326,10 @@ class DiaryPage(QWidget):
     def create_day_stats(self) -> QFrame:
         """Создание статистики за день"""
         frame = QFrame()
-        frame.setStyleSheet(f"""
-            QFrame {{
+        frame.setObjectName("diaryStatsCard")
+        frame.setStyleSheet(card_stylesheet(
+            "diaryStatsCard",
+            f"""
                 background-color: qlineargradient(
                     x1:0, y1:0, x2:1, y2:0,
                     stop:0 {COLORS['primary']},
@@ -330,8 +337,8 @@ class DiaryPage(QWidget):
                 );
                 border-radius: 12px;
                 padding: 16px;
-            }}
-        """)
+            """,
+        ))
 
         layout = QHBoxLayout(frame)
 
@@ -395,13 +402,15 @@ class DiaryPage(QWidget):
     def create_meals_list(self) -> QFrame:
         """Создание списка приёмов пищи"""
         frame = QFrame()
-        frame.setStyleSheet(f"""
-            QFrame {{
+        frame.setObjectName("diaryMealsCard")
+        frame.setStyleSheet(card_stylesheet(
+            "diaryMealsCard",
+            f"""
                 background-color: {COLORS['surface']};
                 border-radius: 12px;
                 padding: 16px;
-            }}
-        """)
+            """,
+        ))
 
         layout = QVBoxLayout(frame)
 
@@ -488,13 +497,15 @@ class DiaryPage(QWidget):
     def create_meal_item(self, meal: Meal) -> QFrame:
         """Создание элемента приёма пищи"""
         frame = QFrame()
-        frame.setStyleSheet(f"""
-            QFrame {{
+        frame.setObjectName("diaryMealItem")
+        frame.setStyleSheet(card_stylesheet(
+            "diaryMealItem",
+            f"""
                 background-color: {COLORS['background']};
                 border-radius: 8px;
                 padding: 12px;
-            }}
-        """)
+            """,
+        ))
 
         layout = QHBoxLayout(frame)
 
@@ -541,7 +552,7 @@ class DiaryPage(QWidget):
 
         # Кнопка удаления
         delete_btn = QPushButton("×")
-        delete_btn.setFixedSize(24, 24)
+        delete_btn.setFixedSize(28, 28)
         delete_btn.setStyleSheet(f"""
             QPushButton {{
                 background-color: {COLORS['error_light']};
@@ -550,6 +561,7 @@ class DiaryPage(QWidget):
                 border-radius: 4px;
                 font-size: 16px;
                 font-weight: bold;
+                padding: 0px;
             }}
             QPushButton:hover {{
                 background-color: #F5B7B1;
