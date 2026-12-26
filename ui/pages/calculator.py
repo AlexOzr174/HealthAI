@@ -1,8 +1,36 @@
-# ui/pages/calculator.py
-from PyQt6.QtWidgets import QWidget, QVBoxLayout, QLabel, QFormLayout, QLineEdit, QComboBox, QPushButton, QGroupBox
+from PyQt6.QtWidgets import (
+    QWidget,
+    QVBoxLayout,
+    QLabel,
+    QFormLayout,
+    QLineEdit,
+    QComboBox,
+    QPushButton,
+)
 from PyQt6.QtCore import Qt
 
+from core.calculator import (
+    calculate_bmr,
+    calculate_target_calories,
+    calculate_tdee,
+    parse_decimal,
+    validate_anthropometrics,
+)
 from ui.components.press_feedback import attach_press_flash
+
+try:
+    from config.settings import COLORS, GOALS
+except ImportError:
+    COLORS = {
+        "text_secondary": "#555555",
+        "background": "#F5F7FA",
+    }
+    GOALS = {
+        "lose": {"name": "Похудение"},
+        "maintain": {"name": "Поддержание веса"},
+        "gain": {"name": "Набор массы"},
+        "healthy": {"name": "Здоровое питание"},
+    }
 
 
 class CalculatorPage(QWidget):
@@ -10,7 +38,7 @@ class CalculatorPage(QWidget):
         super().__init__(parent)
         self.main_window = main_window
         self.setup_ui()
-        self.load_user_data()  # Загружаем данные текущего пользователя
+        self.load_user_data()
 
     def setup_ui(self):
         layout = QVBoxLayout()
@@ -21,18 +49,27 @@ class CalculatorPage(QWidget):
 
         form = QFormLayout()
         self.gender = QComboBox()
-        self.gender.addItems(["Мужской", "Женский"])
+        self.gender.addItem("Мужской", "male")
+        self.gender.addItem("Женский", "female")
         self.age = QLineEdit("30")
         self.weight = QLineEdit("70")
         self.height = QLineEdit("175")
         self.activity = QComboBox()
-        self.activity.addItems(["Сидячий", "Легкий", "Средний", "Высокий", "Экстремальный"])
+        self.activity.addItem("Сидячий", "sedentary")
+        self.activity.addItem("Легкий", "light")
+        self.activity.addItem("Средний", "moderate")
+        self.activity.addItem("Высокий", "active")
+        self.activity.addItem("Экстремальный", "very_active")
+        self.goal = QComboBox()
+        for goal_id, goal_data in GOALS.items():
+            self.goal.addItem(goal_data["name"], goal_id)
 
         form.addRow("Пол:", self.gender)
         form.addRow("Возраст:", self.age)
         form.addRow("Вес (кг):", self.weight)
         form.addRow("Рост (см):", self.height)
         form.addRow("Активность:", self.activity)
+        form.addRow("Цель:", self.goal)
 
         layout.addLayout(form)
 
@@ -43,6 +80,7 @@ class CalculatorPage(QWidget):
         layout.addWidget(btn)
 
         self.result = QLabel("Результат появится здесь")
+        self.result.setWordWrap(True)
         self.result.setStyleSheet("font-size: 16px; font-weight: bold; margin-top: 20px;")
         layout.addWidget(self.result)
 
@@ -51,13 +89,15 @@ class CalculatorPage(QWidget):
             "с учётом пола, возраста, веса и роста.<br><br>"
             "<b>TDEE</b> — суточный расход энергии: BMR × коэффициент активности. Это ориентир полных суточных "
             "калорий с учётом вашего образа жизни.<br><br>"
-            "Значения помогают сравнить «базу» и расход с едой; точная норма для целей (похудение и т.д.) "
-            "задаётся в профиле."
+            "<b>Цель</b> меняет итоговую норму: похудение −15%, набор массы +15%, "
+            "поддержание и здоровое питание без изменений."
         )
         help_lbl.setWordWrap(True)
         help_lbl.setTextFormat(Qt.TextFormat.RichText)
         help_lbl.setStyleSheet(
-            "font-size: 13px; color: #555; background: #F5F7FA; border-radius: 10px; padding: 14px; margin-top: 8px;"
+            f"font-size: 13px; color: {COLORS.get('text_secondary', '#555')}; "
+            f"background: {COLORS.get('background', '#F5F7FA')}; border-radius: 10px; "
+            "padding: 14px; margin-top: 8px;"
         )
         layout.addWidget(help_lbl)
 
@@ -69,40 +109,38 @@ class CalculatorPage(QWidget):
         if not self.main_window or not self.main_window.current_user:
             return
         user = self.main_window.current_user
-        # Устанавливаем пол
-        if user.gender == 'male':
-            self.gender.setCurrentText("Мужской")
-        else:
-            self.gender.setCurrentText("Женский")
-        # Возраст
+        gender_index = self.gender.findData(user.gender if user.gender in {"male", "female"} else "male")
+        if gender_index >= 0:
+            self.gender.setCurrentIndex(gender_index)
         self.age.setText(str(user.age))
-        # Вес
         self.weight.setText(str(user.weight))
-        # Рост
         self.height.setText(str(user.height))
-        # Уровень активности
-        activity_map = {
-            'sedentary': "Сидячий",
-            'light': "Легкий",
-            'moderate': "Средний",
-            'active': "Высокий",
-            'very_active': "Экстремальный"
-        }
-        activity_text = activity_map.get(user.activity_level, "Средний")
-        self.activity.setCurrentText(activity_text)
+        activity_index = self.activity.findData(user.activity_level)
+        self.activity.setCurrentIndex(activity_index if activity_index >= 0 else self.activity.findData("moderate"))
+        goal_index = self.goal.findData(user.goal)
+        if goal_index >= 0:
+            self.goal.setCurrentIndex(goal_index)
 
     def calculate(self):
         try:
-            weight = float(self.weight.text())
-            height = float(self.height.text())
-            age = int(self.age.text())
-            gender = 5 if self.gender.currentText() == "Мужской" else -161
-            activity_map = {"Сидячий": 1.2, "Легкий": 1.375, "Средний": 1.55, "Высокий": 1.725, "Экстремальный": 1.9}
-            activity = activity_map[self.activity.currentText()]
+            weight = parse_decimal(self.weight.text())
+            height = parse_decimal(self.height.text())
+            age = int(parse_decimal(self.age.text()))
+            validate_anthropometrics(age, height, weight)
+            gender = self.gender.currentData() or "male"
+            activity = self.activity.currentData() or "moderate"
+            goal = self.goal.currentData() or "maintain"
 
-            bmr = (10 * weight) + (6.25 * height) - (5 * age) + gender
-            tdee = bmr * activity
+            bmr = calculate_bmr(gender, age, height, weight)
+            tdee = calculate_tdee(bmr, activity)
+            target = calculate_target_calories(tdee, goal)
 
-            self.result.setText(f"BMR: {int(bmr)} ккал\nTDEE: {int(tdee)} ккал")
-        except Exception as e:
-            self.result.setText(f"Ошибка: {e}")
+            self.result.setText(
+                f"BMR: {int(round(bmr))} ккал\n"
+                f"TDEE: {int(round(tdee))} ккал\n"
+                f"Цель: {int(round(target))} ккал"
+            )
+        except ValueError as exc:
+            self.result.setText(f"Проверьте данные: {exc}")
+        except Exception as exc:
+            self.result.setText(f"Не удалось выполнить расчёт: {exc}")

@@ -32,7 +32,14 @@ except ImportError:
         'healthy': {'name': 'Здоровое питание', 'modifier': 0}
     }
 
-from core.calculator import calculate_bmr, calculate_tdee, calculate_target_calories
+from core.calculator import (
+    calculate_bmr,
+    calculate_macros,
+    calculate_tdee,
+    calculate_target_calories,
+    parse_decimal,
+    validate_anthropometrics,
+)
 from database.operations import save_user, unlock_achievement, get_user
 from database.init_db import populate_initial_data
 
@@ -319,14 +326,12 @@ class OnboardingPage(QWidget):
         if not self.validate_inputs():
             return
 
-        name = self.name_input.text().strip()
         gender = 'male' if self.gender_group.checkedId() == 0 else 'female'
-        age = int(self.age_input.text())
-        height = float(self.height_input.text())
-        weight = float(self.weight_input.text())
+        age = int(parse_decimal(self.age_input.text()))
+        height = parse_decimal(self.height_input.text())
+        weight = parse_decimal(self.weight_input.text())
         activity_level = self.activity_combo.currentData()
         goal = self.goal_combo.currentData()
-        diet_type = self.diet_combo.currentData()
 
         bmr = calculate_bmr(gender, age, height, weight)
         tdee = calculate_tdee(bmr, activity_level)
@@ -334,10 +339,11 @@ class OnboardingPage(QWidget):
 
         self.result_calories.setText(f"{int(target)} ккал/день")
 
+        macros_calc = calculate_macros(target)
         macros = {
-            'protein': int(target * 0.25 / 4),
-            'fat': int(target * 0.25 / 9),
-            'carbs': int(target * 0.50 / 4),
+            'protein': int(macros_calc['protein']),
+            'fat': int(macros_calc['fat']),
+            'carbs': int(macros_calc['carbs']),
         }
 
         self.result_macros.setText(
@@ -366,25 +372,12 @@ class OnboardingPage(QWidget):
             errors.append("Выберите пол")
 
         try:
-            age = int(self.age_input.text())
-            if age < 13 or age > 100:
-                errors.append("Возраст должен быть от 13 до 100 лет")
-        except ValueError:
-            errors.append("Введите корректный возраст")
-
-        try:
-            height = float(self.height_input.text())
-            if height < 100 or height > 250:
-                errors.append("Рост должен быть от 100 до 250 см")
-        except ValueError:
-            errors.append("Введите корректный рост")
-
-        try:
-            weight = float(self.weight_input.text())
-            if weight < 30 or weight > 300:
-                errors.append("Вес должен быть от 30 до 300 кг")
-        except ValueError:
-            errors.append("Введите корректный вес")
+            age = int(parse_decimal(self.age_input.text()))
+            height = parse_decimal(self.height_input.text())
+            weight = parse_decimal(self.weight_input.text())
+            validate_anthropometrics(age, height, weight)
+        except ValueError as exc:
+            errors.append(str(exc))
 
         if errors:
             from ui.components.dialogs import show_error
@@ -397,9 +390,9 @@ class OnboardingPage(QWidget):
         """Сохранение данных и завершение онбординга"""
         name = self.name_input.text().strip()
         gender = 'male' if self.gender_group.checkedId() == 0 else 'female'
-        age = int(self.age_input.text())
-        height = float(self.height_input.text())
-        weight = float(self.weight_input.text())
+        age = int(parse_decimal(self.age_input.text()))
+        height = parse_decimal(self.height_input.text())
+        weight = parse_decimal(self.weight_input.text())
         activity_level = self.activity_combo.currentData()
         goal = self.goal_combo.currentData()
         diet_type = self.diet_combo.currentData()

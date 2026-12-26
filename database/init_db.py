@@ -6,20 +6,39 @@ from config.settings import DB_PATH
 import json
 import os
 
+_engine = None
+_schema_ready = False
+
+
 def get_engine():
     """Создание движка базы данных"""
-    engine = create_engine(f'sqlite:///{DB_PATH}', echo=False)
-    return engine
+    global _engine
+    if _engine is None:
+        _engine = create_engine(f'sqlite:///{DB_PATH}', echo=False)
+    _ensure_users_columns(_engine)
+    return _engine
 
 
-def _ensure_users_special_diets_column(engine):
-    """Миграция SQLite: колонка special_diets_json для страницы «Специальные диеты»."""
+def _ensure_users_columns(engine):
+    """Миграции SQLite: колонки, которых нет в старых базах."""
+    global _schema_ready
+    if _schema_ready:
+        return
     try:
         insp = inspect(engine)
+        if "users" not in insp.get_table_names():
+            return
         cols = [c["name"] for c in insp.get_columns("users")]
+        statements = []
         if "special_diets_json" not in cols:
+            statements.append("ALTER TABLE users ADD COLUMN special_diets_json TEXT")
+        if "water_date" not in cols:
+            statements.append("ALTER TABLE users ADD COLUMN water_date DATE")
+        if statements:
             with engine.begin() as conn:
-                conn.execute(text("ALTER TABLE users ADD COLUMN special_diets_json TEXT"))
+                for sql in statements:
+                    conn.execute(text(sql))
+        _schema_ready = True
     except Exception:
         pass
 
@@ -28,7 +47,9 @@ def init_database():
     """Инициализация базы данных с созданием таблиц"""
     engine = get_engine()
     Base.metadata.create_all(engine)
-    _ensure_users_special_diets_column(engine)
+    global _schema_ready
+    _schema_ready = False
+    _ensure_users_columns(engine)
     return engine
 
 def get_session():

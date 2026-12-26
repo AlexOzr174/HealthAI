@@ -15,6 +15,7 @@ from PyQt6.QtWidgets import (
     QLabel,
     QPushButton,
     QScrollArea,
+    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
@@ -33,6 +34,7 @@ except ImportError:
     }
 
 from database.operations import get_meals_by_date_range
+from ui.styles import card_stylesheet, reset_child_frame_styles
 
 
 def _calories_chart_png_bytes(
@@ -94,16 +96,16 @@ class AnalyticsPage(QWidget):
         layout.addWidget(title)
 
         filter_frame = QFrame()
-        filter_frame.setStyleSheet(
+        filter_frame.setObjectName("analyticsFilterCard")
+        filter_frame.setStyleSheet(card_stylesheet(
+            "analyticsFilterCard",
             f"""
-            QFrame {{
                 background-color: {COLORS['surface']};
                 border-radius: 12px;
-                padding: 12px;
-            }}
-        """
-        )
+            """,
+        ))
         filter_layout = QHBoxLayout(filter_frame)
+        filter_layout.setContentsMargins(12, 12, 12, 12)
 
         filter_layout.addWidget(QLabel("Период:"))
         self.period_combo = QComboBox()
@@ -193,10 +195,13 @@ class AnalyticsPage(QWidget):
         days_count = len(dates)
 
         stats_frame = QFrame()
-        stats_frame.setStyleSheet(
-            f"background-color: {COLORS['surface']}; border-radius: 12px; padding: 16px;"
-        )
+        stats_frame.setObjectName("analyticsStatsCard")
+        stats_frame.setStyleSheet(card_stylesheet(
+            "analyticsStatsCard",
+            f"background-color: {COLORS['surface']}; border-radius: 12px;",
+        ))
         stats_layout = QHBoxLayout(stats_frame)
+        stats_layout.setContentsMargins(16, 16, 16, 16)
 
         stats_items = [
             ("Средние калории", f"{avg_calories:.0f} ккал"),
@@ -241,10 +246,13 @@ class AnalyticsPage(QWidget):
             else:
                 ch = f"изменение веса за неделю ~0 кг (вес ~{fc['projected_weight_kg']:.1f} кг)"
             pred_frame = QFrame()
-            pred_frame.setStyleSheet(
-                f"background-color: {COLORS['surface']}; border-radius: 12px; padding: 16px;"
-            )
+            pred_frame.setObjectName("analyticsForecastCard")
+            pred_frame.setStyleSheet(card_stylesheet(
+                "analyticsForecastCard",
+                f"background-color: {COLORS['surface']}; border-radius: 12px;",
+            ))
             pred_layout = QVBoxLayout(pred_frame)
+            pred_layout.setContentsMargins(16, 16, 16, 16)
             pt = QLabel("🔮 Прогноз на 7 дней по балансу калорий (~7700 ккал ≈ 1 кг)")
             pt.setStyleSheet(
                 f"font-size: 16px; font-weight: bold; color: {COLORS['text_primary']};"
@@ -262,18 +270,21 @@ class AnalyticsPage(QWidget):
             pred_layout.addWidget(pl)
             self.content_layout.addWidget(pred_frame)
 
+        reset_child_frame_styles(self)
+
     def add_calories_chart(self, dates, calories, target):
         chart_frame = QFrame()
+        chart_frame.setObjectName("analyticsChartCard")
         chart_frame.setStyleSheet(
             f"""
-            QFrame {{
+            QFrame#analyticsChartCard {{
                 background-color: {COLORS['surface']};
                 border-radius: 12px;
-                padding: 16px;
             }}
         """
         )
         layout = QVBoxLayout(chart_frame)
+        layout.setContentsMargins(16, 16, 16, 16)
         title = QLabel("📊 Калории по дням")
         title.setStyleSheet(
             f"font-size: 16px; font-weight: bold; color: {COLORS['text_primary']};"
@@ -292,8 +303,10 @@ class AnalyticsPage(QWidget):
             pix = QPixmap.fromImage(img)
             chart_lbl = QLabel()
             chart_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            chart_lbl.setPixmap(pix)
-            chart_lbl.setMinimumSize(pix.size())
+            scaled = pix.scaledToWidth(860, Qt.TransformationMode.SmoothTransformation)
+            chart_lbl.setPixmap(scaled)
+            chart_lbl.setMinimumHeight(scaled.height())
+            chart_lbl.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
             layout.addWidget(chart_lbl)
         except Exception as e:
             err = QLabel(f"Не удалось построить график: {e}")

@@ -1,6 +1,6 @@
 # ui/pages/products.py
 from PyQt6.QtWidgets import (QWidget, QVBoxLayout, QLabel, QLineEdit, QPushButton,
-                             QTableWidget, QTableWidgetItem, QHBoxLayout)
+                             QTableWidget, QTableWidgetItem, QHBoxLayout, QHeaderView)
 from PyQt6.QtCore import Qt
 
 try:
@@ -49,7 +49,11 @@ class ProductsPage(QWidget):
         self.table = QTableWidget()
         self.table.setColumnCount(5)
         self.table.setHorizontalHeaderLabels(["Продукт", "Ккал", "Белки", "Жиры", "Углеводы"])
-        self.table.horizontalHeader().setStretchLastSection(True)
+        header = self.table.horizontalHeader()
+        header.setStretchLastSection(True)
+        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        for column in range(1, 5):
+            header.setSectionResizeMode(column, QHeaderView.ResizeMode.ResizeToContents)
         self.table.setAlternatingRowColors(True)
         self.table.setStyleSheet(f"""
             QTableWidget {{

@@ -197,6 +197,7 @@ class AddMealDialog(QDialog):
         factor = amount / 100
 
         return {
+            'product_id': self.selected_product.id,
             'meal_type': self.meal_type_combo.currentData(),
             'name': self.selected_product.name,
             'amount': amount,
@@ -494,6 +495,13 @@ class DiaryPage(QWidget):
             if type_meals:
                 self.meals_layout.addWidget(type_frame)
 
+        if not meals:
+            empty = QLabel("За этот день записей пока нет.")
+            empty.setStyleSheet(f"color: {COLORS['text_secondary']}; font-size: 14px; padding: 8px;")
+            self.meals_layout.addWidget(empty)
+
+        self.meals_layout.addStretch()
+
     def create_meal_item(self, meal: Meal) -> QFrame:
         """Создание элемента приёма пищи"""
         frame = QFrame()
@@ -611,6 +619,9 @@ class DiaryPage(QWidget):
         if dialog.exec() == QDialog.DialogCode.Accepted:
             meal_data = dialog.get_meal_data()
             if meal_data:
+                meal_dt = datetime.combine(self.current_date, datetime.now().time())
+                meal_data["meal_date"] = meal_dt
+                meal_data["meal_time"] = meal_dt
                 add_meal(user.id, meal_data)
 
                 # Разблокируем достижение за первый приём пищи

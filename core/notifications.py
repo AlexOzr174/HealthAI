@@ -6,7 +6,7 @@ import json
 import os
 import random
 
-from database.operations import get_user, get_today_meals
+from database.operations import get_user, get_today_meals, sync_water_glasses
 
 
 class NotificationType:
@@ -244,7 +244,7 @@ class SmartNotifications:
             if hours_since_start % interval < 0.5:  # Окно в 30 минут
                 user = get_user(self.user_id)
                 if user:
-                    glasses = getattr(user, 'water_glasses', 0)
+                    glasses = sync_water_glasses(user.id)
                     target = 8  # Стандартная цель
 
                     if glasses < target:

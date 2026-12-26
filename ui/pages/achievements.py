@@ -6,6 +6,8 @@ from PyQt6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel,
                              QScrollArea)
 from PyQt6.QtCore import Qt
 
+from ui.styles import card_stylesheet
+
 try:
     from config.settings import COLORS
 except ImportError:
@@ -26,7 +28,7 @@ except ImportError:
 
 from database.operations import (get_user, get_user_achievements,
                                  get_available_achievements, get_all_achievements,
-                                 get_today_meals)
+                                 get_today_meals, sync_water_glasses)
 from database.models import Achievement
 
 
@@ -40,30 +42,29 @@ class AchievementCard(QFrame):
         self.setup_ui()
 
     def setup_ui(self):
-        self.setMinimumSize(140, 160)
-        self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        self.setMinimumSize(170, 220)
+        self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
 
+        self.setObjectName("achievementCard")
         if self.unlocked:
             self.setStyleSheet(f"""
-                QFrame {{
-                    background-color: {COLORS['warning_light']}40;
+                QFrame#achievementCard {{
+                    background-color: {COLORS['warning_light']};
                     border: 2px solid {COLORS['warning']};
                     border-radius: 12px;
-                    padding: 12px;
                 }}
             """)
         else:
             self.setStyleSheet(f"""
-                QFrame {{
+                QFrame#achievementCard {{
                     background-color: {COLORS['surface']};
                     border: 1px solid {COLORS['border']};
                     border-radius: 12px;
-                    padding: 12px;
-                    opacity: 0.6;
                 }}
             """)
 
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(12, 12, 12, 12)
         layout.setSpacing(8)
         layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
@@ -79,6 +80,7 @@ class AchievementCard(QFrame):
             color: {COLORS['text_primary']};
         """)
         title_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        title_label.setWordWrap(True)
         layout.addWidget(title_label)
 
         desc_label = QLabel(self.achievement.description)
@@ -114,7 +116,15 @@ class AchievementsPage(QWidget):
         self.setup_ui()
 
     def setup_ui(self):
-        layout = QVBoxLayout(self)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setStyleSheet("QScrollArea { border: none; background: transparent; }")
+        inner = QWidget()
+        layout = QVBoxLayout(inner)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(16)
 
@@ -125,7 +135,10 @@ class AchievementsPage(QWidget):
         layout.addWidget(stats_frame)
 
         achievements_frame = self.create_achievements_grid()
-        layout.addWidget(achievements_frame, stretch=1)
+        layout.addWidget(achievements_frame)
+        layout.addStretch()
+        scroll.setWidget(inner)
+        outer.addWidget(scroll)
 
     def refresh(self):
         """Обновление данных страницы"""
@@ -135,19 +148,21 @@ class AchievementsPage(QWidget):
 
     def create_profile_section(self) -> QFrame:
         frame = QFrame()
-        frame.setStyleSheet(f"""
-            QFrame {{
+        frame.setObjectName("achievementsProfileCard")
+        frame.setStyleSheet(card_stylesheet(
+            "achievementsProfileCard",
+            f"""
                 background-color: qlineargradient(
                     x1:0, y1:0, x2:1, y2:0,
                     stop:0 {COLORS['primary_dark']},
                     stop:1 {COLORS['primary']}
                 );
                 border-radius: 16px;
-                padding: 20px;
-            }}
-        """)
+            """,
+        ))
 
         layout = QHBoxLayout(frame)
+        layout.setContentsMargins(20, 20, 20, 20)
 
         profile_layout = QVBoxLayout()
         avatar_label = QLabel("👤")
@@ -221,15 +236,17 @@ class AchievementsPage(QWidget):
 
     def create_stats_section(self) -> QFrame:
         frame = QFrame()
-        frame.setStyleSheet(f"""
-            QFrame {{
+        frame.setObjectName("achievementsStatsCard")
+        frame.setStyleSheet(card_stylesheet(
+            "achievementsStatsCard",
+            f"""
                 background-color: {COLORS['surface']};
                 border-radius: 12px;
-                padding: 16px;
-            }}
-        """)
+            """,
+        ))
 
         layout = QHBoxLayout(frame)
+        layout.setContentsMargins(16, 16, 16, 16)
         layout.setSpacing(24)
 
         stats_items = [
@@ -289,14 +306,16 @@ class AchievementsPage(QWidget):
 
         # Разблокированные
         unlocked_frame = QFrame()
-        unlocked_frame.setStyleSheet(f"""
-            QFrame {{
+        unlocked_frame.setObjectName("achievementsUnlockedCard")
+        unlocked_frame.setStyleSheet(card_stylesheet(
+            "achievementsUnlockedCard",
+            f"""
                 background-color: {COLORS['primary_light']}20;
                 border-radius: 12px;
-                padding: 16px;
-            }}
-        """)
+            """,
+        ))
         unlocked_layout = QVBoxLayout(unlocked_frame)
+        unlocked_layout.setContentsMargins(16, 16, 16, 16)
         unlocked_title = QLabel("✅ Разблокировано")
         unlocked_title.setStyleSheet(f"""
             font-size: 14px;
@@ -308,7 +327,7 @@ class AchievementsPage(QWidget):
         self.unlocked_scroll = QScrollArea()
         self.unlocked_scroll.setWidgetResizable(True)
         self.unlocked_scroll.setStyleSheet("QScrollArea { background-color: transparent; border: none; }")
-        self.unlocked_scroll.setMinimumHeight(200)
+        self.unlocked_scroll.setMinimumHeight(280)
         self.unlocked_container = QWidget()
         self.unlocked_container.setStyleSheet("QWidget { background-color: transparent; }")
         self.unlocked_layout_grid = QGridLayout(self.unlocked_container)
@@ -319,14 +338,16 @@ class AchievementsPage(QWidget):
 
         # Доступные
         available_frame = QFrame()
-        available_frame.setStyleSheet(f"""
-            QFrame {{
+        available_frame.setObjectName("achievementsAvailableCard")
+        available_frame.setStyleSheet(card_stylesheet(
+            "achievementsAvailableCard",
+            f"""
                 background-color: {COLORS['background']};
                 border-radius: 12px;
-                padding: 16px;
-            }}
-        """)
+            """,
+        ))
         available_layout = QVBoxLayout(available_frame)
+        available_layout.setContentsMargins(16, 16, 16, 16)
         available_title = QLabel("🎯 Доступные")
         available_title.setStyleSheet(f"""
             font-size: 14px;
@@ -338,7 +359,7 @@ class AchievementsPage(QWidget):
         self.available_scroll = QScrollArea()
         self.available_scroll.setWidgetResizable(True)
         self.available_scroll.setStyleSheet("QScrollArea { background-color: transparent; border: none; }")
-        self.available_scroll.setMinimumHeight(200)
+        self.available_scroll.setMinimumHeight(280)
         self.available_container = QWidget()
         self.available_container.setStyleSheet("QWidget { background-color: transparent; }")
         self.available_layout_grid = QGridLayout(self.available_container)
@@ -387,7 +408,7 @@ class AchievementsPage(QWidget):
         today_meals = get_today_meals(user.id)
         self.stat_labels['meals_count'].setText(str(len(today_meals)))
 
-        self.stat_labels['water_total'].setText(str(user.water_glasses))
+        self.stat_labels['water_total'].setText(str(sync_water_glasses(user.id)))
 
     def update_achievements(self):
         # Очистка

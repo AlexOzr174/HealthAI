@@ -31,21 +31,23 @@ class RecipeCard(QFrame):
         self.setup_ui()
 
     def setup_ui(self):
+        self.setObjectName("recipeCard")
         self.setStyleSheet(f"""
-            QFrame {{
+            QFrame#recipeCard {{
                 background-color: {COLORS['surface']};
                 border: 1px solid {COLORS['border']};
                 border-radius: 12px;
-                padding: 16px;
             }}
-            QFrame:hover {{
+            QFrame#recipeCard:hover {{
                 border-color: {COLORS['primary_light']};
                 background-color: {COLORS['primary_light']}10;
             }}
         """)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setMinimumHeight(168)
 
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(16, 16, 16, 16)
         layout.setSpacing(8)
 
         header_layout = QHBoxLayout()

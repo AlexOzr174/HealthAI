@@ -612,18 +612,45 @@ def update_streak(user_id):
     finally:
         session.close()
 
+def _water_date_value(user):
+    water_date = getattr(user, "water_date", None)
+    if isinstance(water_date, datetime):
+        return water_date.date()
+    return water_date
+
+
+def sync_water_glasses(user_id):
+    """Вернуть стаканы воды за сегодня и обнулить счётчик в новый день."""
+    session = get_session()
+    try:
+        user = session.query(User).filter(User.id == user_id).first()
+        if not user:
+            return 0
+        today = date.today()
+        water_date = _water_date_value(user)
+        if water_date is None:
+            last_update = user.updated_at.date() if user.updated_at else today
+            if last_update < today:
+                user.water_glasses = 0
+            user.water_date = today
+            session.commit()
+        elif water_date != today:
+            user.water_glasses = 0
+            user.water_date = today
+            session.commit()
+        return int(user.water_glasses or 0)
+    finally:
+        session.close()
+
+
 def update_water_glasses(user_id, glasses):
-    """Обновление количества выпитой воды"""
+    """Обновление количества выпитой воды за текущий день."""
     session = get_session()
     try:
         user = session.query(User).filter(User.id == user_id).first()
         if user:
-            today = date.today()
-            # Сбрасываем счётчик, если новый день
-            if user.updated_at.date() < today:
-                user.water_glasses = glasses
-            else:
-                user.water_glasses = glasses
+            user.water_glasses = max(0, int(glasses))
+            user.water_date = date.today()
             session.commit()
     finally:
         session.close()

@@ -41,7 +41,14 @@ except ImportError:
         "healthy": {"name": "Здоровое питание"},
     }
 
-from core.calculator import calculate_bmr, calculate_tdee, calculate_target_calories
+from core.calculator import (
+    calculate_bmr,
+    calculate_tdee,
+    calculate_target_calories,
+    parse_decimal,
+    validate_anthropometrics,
+)
+from ui.styles import card_stylesheet
 from database.operations import update_user_fields, get_user
 from ui.components.press_feedback import attach_press_flash
 
@@ -98,10 +105,13 @@ class ProfilePage(QWidget):
         form_layout = QVBoxLayout(inner)
 
         box = QFrame()
-        box.setStyleSheet(
-            f"QFrame {{ background: {COLORS.get('surface', '#fff')}; border-radius: 12px; padding: 16px; }}"
-        )
+        box.setObjectName("profileFormCard")
+        box.setStyleSheet(card_stylesheet(
+            "profileFormCard",
+            f"background: {COLORS.get('surface', '#fff')}; border-radius: 12px;",
+        ))
         fl = QFormLayout(box)
+        fl.setContentsMargins(16, 16, 16, 16)
         fl.setSpacing(12)
 
         self.name_input = QLineEdit()
@@ -224,23 +234,12 @@ class ProfilePage(QWidget):
         if not self.name_input.text().strip():
             errors.append("Введите имя")
         try:
-            age = int(self.age_input.text())
-            if age < 13 or age > 100:
-                errors.append("Возраст 13–100")
-        except ValueError:
-            errors.append("Некорректный возраст")
-        try:
-            h = float(self.height_input.text())
-            if h < 100 or h > 250:
-                errors.append("Рост 100–250 см")
-        except ValueError:
-            errors.append("Некорректный рост")
-        try:
-            w = float(self.weight_input.text())
-            if w < 30 or w > 300:
-                errors.append("Вес 30–300 кг")
-        except ValueError:
-            errors.append("Некорректный вес")
+            age = int(parse_decimal(self.age_input.text()))
+            height = parse_decimal(self.height_input.text())
+            weight = parse_decimal(self.weight_input.text())
+            validate_anthropometrics(age, height, weight)
+        except ValueError as exc:
+            errors.append(str(exc))
         if errors:
             self.status_label.setText("Ошибка: " + "; ".join(errors))
             return False
@@ -258,9 +257,9 @@ class ProfilePage(QWidget):
                 uid = u.id
 
         gender = "male" if self.gender_group.checkedId() == 0 else "female"
-        age = int(self.age_input.text())
-        height = float(self.height_input.text())
-        weight = float(self.weight_input.text())
+        age = int(parse_decimal(self.age_input.text()))
+        height = parse_decimal(self.height_input.text())
+        weight = parse_decimal(self.weight_input.text())
         activity_level = self.activity_combo.currentData()
         goal = self.goal_combo.currentData()
         diet_type = self.diet_combo.currentData()
@@ -289,8 +288,9 @@ class ProfilePage(QWidget):
             self.status_label.setText("Не удалось сохранить (пользователь не найден в БД).")
             return
 
-        self.status_label.setText(
+        saved_text = (
             f"Сохранено. Целевая норма: ~{int(target)} ккал/день (BMR {int(bmr)}, TDEE {int(tdee)})."
         )
         if self.main_window:
             self.main_window.check_user()
+        self.status_label.setText(saved_text)

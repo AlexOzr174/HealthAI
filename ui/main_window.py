@@ -3,7 +3,7 @@ import logging
 import os
 import sys
 from PyQt6.QtWidgets import QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLabel, QStackedWidget, QFrame, \
-    QSizePolicy, QApplication, QMenuBar, QMenu, QScrollArea
+    QSizePolicy, QApplication, QMenuBar, QMenu, QScrollArea, QButtonGroup
 from PyQt6.QtCore import Qt, QSize
 from PyQt6.QtGui import QIcon, QFont, QAction, QKeySequence
 
@@ -11,6 +11,7 @@ from PyQt6.QtGui import QIcon, QFont, QAction, QKeySequence
 from ui.styles import Styles, set_theme, reset_child_frame_styles
 from ui.components.theme_toggle import ThemeToggle
 from ui.icons import app_icon, clear_icon_cache
+from ui.update_dialog import UpdateChecker
 
 _log = logging.getLogger(__name__)
 
@@ -91,6 +92,7 @@ class MainWindow(QMainWindow):
 
         self._chat_shutdown_done = False
         self._photo_ml_shutdown_done = False
+        self._update_checker = UpdateChecker(self)
 
         self._setup_menu_bar()
         self.init_ui()
@@ -126,6 +128,7 @@ class MainWindow(QMainWindow):
         """QApplication.quit() / Cmd+Q на macOS иногда не вызывают closeEvent — потоки чата иначе рвутся с abort."""
         self._shutdown_chat_workers_once()
         self._shutdown_photo_ml_once()
+        self._shutdown_update_checker_once()
 
     def _setup_menu_bar(self):
         """Файл: выход; Справка: о программе и про регистрацию."""
@@ -149,6 +152,9 @@ class MainWindow(QMainWindow):
         act_reg = QAction("Учётная запись…", self)
         act_reg.triggered.connect(self._show_account_info)
         help_menu.addAction(act_reg)
+        act_updates = QAction("Проверить обновления…", self)
+        act_updates.triggered.connect(self.check_for_updates)
+        help_menu.addAction(act_updates)
 
     def _show_about(self):
         from config.settings import APP_NAME, APP_VERSION
@@ -164,6 +170,9 @@ class MainWindow(QMainWindow):
             "© HealthAI Team",
             QMessageBox.Icon.NoIcon,
         )
+
+    def check_for_updates(self, silent: bool = False) -> None:
+        self._update_checker.start(silent=silent)
 
     def _show_account_info(self):
         from PyQt6.QtWidgets import QMessageBox
@@ -220,6 +229,8 @@ class MainWindow(QMainWindow):
         sidebar_layout.addWidget(brand)
 
         self.nav_buttons = []
+        self.nav_group = QButtonGroup(self)
+        self.nav_group.setExclusive(True)
         nav_host = QWidget()
         nav_host.setObjectName("navHost")
         nav_layout = QVBoxLayout(nav_host)
@@ -263,6 +274,7 @@ class MainWindow(QMainWindow):
                 btn.setIcon(app_icon(icon_name, "#D7EDE3", 18))
                 btn.setIconSize(QSize(18, 18))
                 btn.clicked.connect(lambda checked, p=page_class: self.navigate_to(p))
+                self.nav_group.addButton(btn)
                 nav_layout.addWidget(btn)
                 self.nav_buttons.append((btn, page_class))
 
@@ -366,6 +378,8 @@ class MainWindow(QMainWindow):
                 apply_app_dark_palette(app)
             app.setStyleSheet(Styles.get_stylesheet())
         self.setStyleSheet("")
+        for page in getattr(self, "pages", {}).values():
+            reset_child_frame_styles(page)
 
     def _on_theme_changed(self, _theme_name: str) -> None:
         clear_icon_cache()
@@ -375,9 +389,15 @@ class MainWindow(QMainWindow):
             if icon_name:
                 btn.setIcon(app_icon(str(icon_name), "#D7EDE3", 18))
 
+    def _shutdown_update_checker_once(self) -> None:
+        checker = getattr(self, "_update_checker", None)
+        if checker is not None and hasattr(checker, "shutdown"):
+            checker.shutdown()
+
     def closeEvent(self, event):
         self._shutdown_chat_workers_once()
         self._shutdown_photo_ml_once()
+        self._shutdown_update_checker_once()
         super().closeEvent(event)
 
 

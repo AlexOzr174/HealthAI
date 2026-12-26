@@ -365,6 +365,8 @@ class AIChatPage(QWidget):
         self._worker: ChatStreamWorker | None = None
         self._welcome_worker: WelcomeStreamWorker | None = None
         self._pending_stream_frame: StreamAIResponseFrame | None = None
+        self._pending_welcome_frame: StreamAIResponseFrame | None = None
+        self._welcome_started = False
 
         self.setup_ui()
         QTimer.singleShot(120, self._start_welcome_stream)
@@ -464,7 +466,7 @@ class AIChatPage(QWidget):
                     return
                 self.mode_label.setText(
                     f"Ollama включена, но модель «{model}» недоступна на {base}. "
-                    "Запустите launch-скрипт или ollama pull. Ответы — по правилам."
+                    "Перезапустите приложение, чтобы оно само подготовило локальную модель. Ответы — по правилам."
                 )
                 return
             self.mode_label.setText(
@@ -511,8 +513,11 @@ class AIChatPage(QWidget):
             w.deleteLater()
 
     def _start_welcome_stream(self) -> None:
+        if self._welcome_started or self._worker is not None:
+            return
+        self._welcome_started = True
         stream_frame = StreamAIResponseFrame(start_with_thinking=True)
-        self._pending_stream_frame = stream_frame
+        self._pending_welcome_frame = stream_frame
         self.chat_layout.addWidget(stream_frame)
         _fade_in_widget(stream_frame)
         self._scroll_chat_to_bottom()
@@ -521,7 +526,7 @@ class AIChatPage(QWidget):
             stream_frame.append_chunk(
                 "ИИ-движок недоступен. Установите зависимости проекта — ответы будут из простых правил."
             )
-            self._pending_stream_frame = None
+            self._pending_welcome_frame = None
             self._refocus_input()
             return
 
@@ -542,25 +547,37 @@ class AIChatPage(QWidget):
         w.start()
 
     def _on_welcome_chunk(self, s: str) -> None:
-        if self._pending_stream_frame:
-            self._pending_stream_frame.append_chunk(s)
+        frame = self._pending_welcome_frame
+        if frame is not None:
+            frame.append_chunk(s)
             self._scroll_chat_to_bottom()
 
+    def _finish_welcome_frame(self) -> None:
+        frame = self._pending_welcome_frame
+        self._pending_welcome_frame = None
+        if frame is not None and not frame._md_buffer.strip():
+            frame.append_chunk(
+                "Здравствуйте! Я ИИ-нутрициолог HealthAI. Задайте вопрос о питании."
+            )
+
     def _on_welcome_finished(self) -> None:
-        self._pending_stream_frame = None
+        self._finish_welcome_frame()
         self._welcome_worker = None
-        self._set_chat_busy(False)
+        if not self._chat_is_busy():
+            self._set_chat_busy(False)
         self._scroll_chat_to_bottom()
         self._refocus_input()
 
     def _on_welcome_failed(self, err: str) -> None:
-        if self._pending_stream_frame:
-            self._pending_stream_frame.append_chunk(
+        frame = self._pending_welcome_frame
+        if frame is not None:
+            frame.append_chunk(
                 f"\n\nНе удалось получить приветствие от модели: {err[:280]}"
             )
-        self._pending_stream_frame = None
+        self._finish_welcome_frame()
         self._welcome_worker = None
-        self._set_chat_busy(False)
+        if not self._chat_is_busy():
+            self._set_chat_busy(False)
         self._scroll_chat_to_bottom()
         self._refocus_input()
 
@@ -572,9 +589,8 @@ class AIChatPage(QWidget):
             self._refocus_input()
 
     def _chat_is_busy(self) -> bool:
-        w = self._worker is not None and self._worker.isRunning()
-        ww = self._welcome_worker is not None and self._welcome_worker.isRunning()
-        return w or ww
+        # Поток может уже завершить run(), пока слот finished ещё не снял ссылку.
+        return self._worker is not None or self._welcome_worker is not None
 
     def _refocus_input(self) -> None:
         if not self.input_field.isEnabled():
@@ -599,10 +615,9 @@ class AIChatPage(QWidget):
         text = self.input_field.text().strip()
         if not text:
             return
-        if self._worker is not None and self._worker.isRunning():
+        if self._welcome_worker is not None or self._worker is not None:
             return
-        if self._welcome_worker is not None and self._welcome_worker.isRunning():
-            return
+        self._welcome_started = True
 
         self.add_message("Вы", text, is_user=True)
         self.input_field.clear()
@@ -639,11 +654,18 @@ class AIChatPage(QWidget):
         worker.start()
 
     def _on_stream_chunk(self, s: str) -> None:
-        if self._pending_stream_frame:
-            self._pending_stream_frame.append_chunk(s)
+        frame = self._pending_stream_frame
+        if frame is not None:
+            frame.append_chunk(s)
             self._scroll_chat_to_bottom()
 
     def _on_stream_finished(self) -> None:
+        frame = self._pending_stream_frame
+        if frame is not None:
+            if not frame._md_buffer.strip():
+                frame.set_error("Ответ не получен. Повторите вопрос.")
+            else:
+                frame._end_thinking()
         self._pending_stream_frame = None
         self._worker = None
         self._set_chat_busy(False)
@@ -651,8 +673,9 @@ class AIChatPage(QWidget):
         self._refocus_input()
 
     def _on_stream_failed(self, err: str) -> None:
-        if self._pending_stream_frame:
-            self._pending_stream_frame.set_error(f"Ошибка: {err}")
+        frame = self._pending_stream_frame
+        if frame is not None:
+            frame.set_error(f"Ошибка: {err}")
         self._pending_stream_frame = None
         self._worker = None
         self._set_chat_busy(False)

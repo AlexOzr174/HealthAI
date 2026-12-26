@@ -26,6 +26,7 @@ GOAL_MODIFIERS = {
     'lose': -0.15,     # Похудение: -15% от TDEE
     'maintain': 0.0,   # Поддержание
     'gain': 0.15,      # Набор массы: +15% от TDEE
+    'healthy': 0.0,    # Здоровое питание: без дефицита и профицита
 }
 
 # Рекомендуемые пропорции БЖУ
@@ -42,6 +43,27 @@ MACRO_CALORIES = {
     'fat': 9.0,        # Жиры: 9 ккал/г
     'carbs': 4.0,      # Углеводы: 4 ккал/г
 }
+
+
+def parse_decimal(value) -> float:
+    """Разобрать число из поля ввода: допускаются пробелы и запятая."""
+    text = str(value or "").strip().replace(" ", "").replace(",", ".")
+    if not text:
+        raise ValueError("пустое значение")
+    try:
+        return float(text)
+    except ValueError as exc:
+        raise ValueError("введите число") from exc
+
+
+def validate_anthropometrics(age: int, height: float, weight: float) -> None:
+    """Проверить возраст, рост и вес перед расчётом нормы."""
+    if age < 13 or age > 100:
+        raise ValueError("Возраст должен быть от 13 до 100 лет")
+    if height < 100 or height > 250:
+        raise ValueError("Рост должен быть от 100 до 250 см")
+    if weight < 30 or weight > 300:
+        raise ValueError("Вес должен быть от 30 до 300 кг")
 
 
 def calculate_bmr(gender: str, age: int, height: float, weight: float) -> float:
@@ -61,12 +83,18 @@ def calculate_bmr(gender: str, age: int, height: float, weight: float) -> float:
     Returns:
         Базальный метаболизм в ккал/день
     """
+    if age <= 0 or height <= 0 or weight <= 0:
+        raise ValueError("Возраст, рост и вес должны быть положительными")
+
     bmr = (10 * weight) + (6.25 * height) - (5 * age)
 
-    if gender.lower() == 'male':
+    gender_key = (gender or "").strip().lower()
+    if gender_key in {"male", "мужской", "м"}:
         bmr += 5
-    else:
+    elif gender_key in {"female", "женский", "ж"}:
         bmr -= 161
+    else:
+        raise ValueError("Пол должен быть male или female")
 
     return round(bmr, 1)
 
@@ -84,7 +112,9 @@ def calculate_tdee(bmr: float, activity_level: str) -> float:
     Returns:
         Суточный расход энергии в ккал
     """
-    multiplier = ACTIVITY_MULTIPLIERS.get(activity_level, 1.2)
+    if activity_level not in ACTIVITY_MULTIPLIERS:
+        raise ValueError("неизвестный уровень активности")
+    multiplier = ACTIVITY_MULTIPLIERS[activity_level]
     return round(bmr * multiplier, 1)
 
 
@@ -99,7 +129,9 @@ def calculate_target_calories(tdee: float, goal: str) -> float:
     Returns:
         Целевые калории
     """
-    modifier = GOAL_MODIFIERS.get(goal, 0.0)
+    if goal not in GOAL_MODIFIERS:
+        raise ValueError("неизвестная цель питания")
+    modifier = GOAL_MODIFIERS[goal]
     target = tdee * (1 + modifier)
     return round(target, 0)
 

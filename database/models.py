@@ -1,5 +1,5 @@
 # Модели данных SQLAlchemy для HealthAI
-from sqlalchemy import create_engine, Column, Integer, String, Float, DateTime, Boolean, ForeignKey, Text, JSON
+from sqlalchemy import create_engine, Column, Integer, String, Float, DateTime, Date, Boolean, ForeignKey, Text, JSON
 from sqlalchemy.orm import declarative_base, relationship, sessionmaker
 from datetime import datetime, date
 import os
@@ -28,6 +28,7 @@ class User(Base):
     level = Column(Integer, default=1)
     streak_days = Column(Integer, default=0)  # Дней подряд
     water_glasses = Column(Integer, default=0)  # Стаканы воды сегодня
+    water_date = Column(Date, nullable=True)  # Дата, к которой относится water_glasses
     created_at = Column(DateTime, default=datetime.now)
     updated_at = Column(DateTime, default=datetime.now, onupdate=datetime.now)
 

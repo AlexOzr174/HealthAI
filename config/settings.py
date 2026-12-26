@@ -67,6 +67,7 @@ GOALS = {
     'lose': {'name': 'Похудение', 'calorie_modifier': -0.15, 'description': 'Снижение веса'},
     'maintain': {'name': 'Поддержание веса', 'calorie_modifier': 0, 'description': 'Сохранение текущего веса'},
     'gain': {'name': 'Набор массы', 'calorie_modifier': 0.15, 'description': 'Увеличение мышечной массы'},
+    'healthy': {'name': 'Здоровое питание', 'calorie_modifier': 0, 'description': 'Рацион без дефицита и профицита'},
 }
 
 # Стандартные размеры порций (в граммах)

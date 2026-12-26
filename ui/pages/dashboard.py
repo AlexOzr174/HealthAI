@@ -34,11 +34,13 @@ except ImportError:
         'success_hover': '#229954'
     }
 
+from core.calculator import calculate_macros
 from database.operations import (
     get_today_meals,
     get_user_stats,
     get_recipes_by_diet,
     get_user,
+    sync_water_glasses,
     update_water_glasses,
     unlock_achievement,
 )
@@ -167,14 +169,16 @@ class DashboardPage(QWidget):
         self.fat_value.setText(f"{int(today['fat'])}г")
         self.carbs_value.setText(f"{int(today['carbs'])}г")
 
-        glasses = int(getattr(user, "water_glasses", 0) or 0)
+        glasses = sync_water_glasses(user.id)
         self.water_label.setText(f"{glasses} / 8")
 
-        # Прогресс-бары БЖУ (можно добавить логику на основе целей)
-        # Пока оставим заглушки
-        self.protein_progress.setValue(min(100, int((today['protein'] / 50) * 100)))  # примерная цель 50г
-        self.fat_progress.setValue(min(100, int((today['fat'] / 40) * 100)))  # 40г
-        self.carbs_progress.setValue(min(100, int((today['carbs'] / 200) * 100)))  # 200г
+        macros = calculate_macros(float(user.target_calories or 0))
+        protein_goal = macros["protein"] or 1
+        fat_goal = macros["fat"] or 1
+        carbs_goal = macros["carbs"] or 1
+        self.protein_progress.setValue(min(100, int((today['protein'] / protein_goal) * 100)))
+        self.fat_progress.setValue(min(100, int((today['fat'] / fat_goal) * 100)))
+        self.carbs_progress.setValue(min(100, int((today['carbs'] / carbs_goal) * 100)))
 
         # Обновляем рекомендации
         self.update_recommendations()
@@ -331,7 +335,7 @@ class DashboardPage(QWidget):
         user = self.main_window.current_user if self.main_window else None
         if not user:
             return
-        glasses = max(0, int(getattr(user, "water_glasses", 0) or 0) + delta)
+        glasses = max(0, sync_water_glasses(user.id) + delta)
         update_water_glasses(user.id, glasses)
         if glasses >= 8:
             unlock_achievement(user.id, "water_master")

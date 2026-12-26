@@ -52,7 +52,7 @@ if sys.platform == "darwin":
         "занимать до нескольких минут — это нормально, не прерывайте процесс."
     )
 
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtGui import QFont, QIcon
 from PyQt6.QtWidgets import QApplication
 
@@ -184,6 +184,9 @@ def main():
     else:
         # Пользователь уже существует, показываем главное окно
         present_window(window)
+
+    # Тихая проверка: диалог только если на GitHub уже есть более новая версия.
+    QTimer.singleShot(2500, lambda: window.check_for_updates(silent=True))
 
     # Потоки чата (QThread): и в closeEvent, и в aboutToQuit — quit()/Cmd+Q может миновать closeEvent.
     app.aboutToQuit.connect(window.prepare_for_quit)

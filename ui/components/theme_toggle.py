@@ -1,7 +1,7 @@
 # Переключатель темы для HealthAI
 from PyQt6.QtWidgets import QWidget, QPushButton, QHBoxLayout, QLabel
 from PyQt6.QtCore import pyqtSignal
-from ui.styles import toggle_theme, THEME_NAME
+from ui import styles
 
 
 class ThemeToggle(QWidget):
@@ -40,7 +40,7 @@ class ThemeToggle(QWidget):
         
     def update_button_style(self):
         """Обновление стиля кнопки"""
-        is_dark = THEME_NAME == 'dark'
+        is_dark = styles.THEME_NAME == 'dark'
         
         if is_dark:
             self.toggle_button.setStyleSheet("""
@@ -66,10 +66,10 @@ class ThemeToggle(QWidget):
             
     def on_toggle(self):
         """Обработка переключения темы"""
-        new_theme = toggle_theme()
+        new_theme = styles.toggle_theme()
         self.theme_changed.emit(new_theme)
         self.update_button_style()
         
     def get_current_theme(self) -> str:
         """Получение текущей темы"""
-        return THEME_NAME
+        return styles.THEME_NAME

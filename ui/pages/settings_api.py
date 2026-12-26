@@ -202,6 +202,7 @@ class APIIntegrationPage(QWidget):
         subtitle = QLabel(
             "Подключите внешние сервисы для расширения базы продуктов и рецептов. Получайте актуальную нутрициологическую информацию.")
         subtitle.setFont(QFont(ui_font_family(), 11))
+        subtitle.setWordWrap(True)
         subtitle.setStyleSheet("color: #666; margin-bottom: 20px;")
         layout.addWidget(subtitle)
 
