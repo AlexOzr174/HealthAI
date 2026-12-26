@@ -24,6 +24,11 @@ if _ROOT not in sys.path:
 os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
 os.environ.setdefault("OMP_NUM_THREADS", "1")
 
+from core.gui_platform import ensure_visible_gui_platform, present_window
+
+# Снять offscreen до импорта PyQt6: иначе окно не появляется на экране.
+ensure_visible_gui_platform()
+
 from core.app_logging import setup_logging
 
 setup_logging()
@@ -174,11 +179,11 @@ def main():
         _log.info("Запуск онбординга для нового пользователя")
         onboarding = OnboardingPage(main_window=window)
         onboarding.completed.connect(lambda: finish_onboarding(window))
-        onboarding.show()
+        present_window(onboarding)
         # Главное окно пока не показываем
     else:
         # Пользователь уже существует, показываем главное окно
-        window.show()
+        present_window(window)
 
     # Потоки чата (QThread): и в closeEvent, и в aboutToQuit — quit()/Cmd+Q может миновать closeEvent.
     app.aboutToQuit.connect(window.prepare_for_quit)
@@ -202,7 +207,7 @@ def finish_onboarding(window: "MainWindow"):
         # Обновляем все страницы
         window.check_user()
     # Показываем главное окно
-    window.show()
+    present_window(window)
 
 
 if __name__ == "__main__":

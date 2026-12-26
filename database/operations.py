@@ -265,14 +265,37 @@ def delete_meal(meal_id):
 
 # === Операции с продуктами ===
 
+def _name_matches_query(name, query) -> bool:
+    """Поиск без учёта регистра, включая кириллицу (SQLite LIKE её не складывает)."""
+    needle = (query or "").strip().casefold()
+    if not needle:
+        return True
+    hay = (name or "").casefold()
+    if needle in hay:
+        return True
+    # «курица» / «куриц» должны находить «Куриная»: общая основа от 4 букв
+    if len(needle) < 4:
+        return False
+    words = hay.replace("-", " ").split()
+    for word in words:
+        shared = 0
+        for left, right in zip(needle, word):
+            if left != right:
+                break
+            shared += 1
+        if shared >= 4:
+            return True
+    return False
+
+
 def get_product_by_name(name):
     """Поиск продукта по названию"""
     session = get_session()
     try:
-        product = session.query(Product).filter(
-            Product.name.ilike(f'%{name}%')
-        ).first()
-        return product
+        for product in session.query(Product).all():
+            if _name_matches_query(product.name, name):
+                return product
+        return None
     finally:
         session.close()
 
@@ -280,10 +303,11 @@ def search_products(query, limit=20):
     """Поиск продуктов по названию"""
     session = get_session()
     try:
-        products = session.query(Product).filter(
-            Product.name.ilike(f'%{query}%')
-        ).limit(limit).all()
-        return products
+        matched = [
+            product for product in session.query(Product).all()
+            if _name_matches_query(product.name, query)
+        ]
+        return matched[:limit]
     finally:
         session.close()
 
@@ -371,12 +395,13 @@ def search_recipes(query, diet_type=None, category=None):
     """Поиск рецептов с фильтрами"""
     session = get_session()
     try:
-        recipes = session.query(Recipe).filter(
-            Recipe.name.ilike(f'%{query}%')
-        )
+        recipes = session.query(Recipe)
         if category:
             recipes = recipes.filter(Recipe.category == category)
-        found = recipes.all()
+        found = [
+            recipe for recipe in recipes.all()
+            if _name_matches_query(recipe.name, query)
+        ]
         if diet_type:
             found = [recipe for recipe in found if _recipe_matches_diet(recipe, diet_type)]
         return found

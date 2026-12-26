@@ -23,7 +23,7 @@ class ThemeToggle(QWidget):
         
         # Иконка солнца
         self.sun_icon = QLabel("☀️")
-        self.sun_icon.setStyleSheet("font-size: 18px;")
+        self.sun_icon.setStyleSheet("font-size: 16px; color: #F4FBF7;")
         layout.addWidget(self.sun_icon)
         
         # Кнопка переключения
@@ -35,7 +35,7 @@ class ThemeToggle(QWidget):
         
         # Иконка луны
         self.moon_icon = QLabel("🌙")
-        self.moon_icon.setStyleSheet("font-size: 18px;")
+        self.moon_icon.setStyleSheet("font-size: 16px; color: #F4FBF7;")
         layout.addWidget(self.moon_icon)
         
     def update_button_style(self):

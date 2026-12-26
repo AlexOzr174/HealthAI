@@ -42,6 +42,53 @@ def _sync_colors_alias():
     COLORS = CURRENT_THEME
 
 
+# QLabel в Qt наследует QFrame, поэтому правило «QFrame { padding: 16px }»
+# на карточке сжимает текст подписей почти до нуля. Сброс на самой подписи
+# перекрывает стиль родителя.
+CHILD_FRAME_RESET_QSS = """
+QLabel {
+    padding: 0px;
+    border: none;
+    background: transparent;
+}
+QListWidget {
+    padding: 0px;
+}
+"""
+
+
+def card_stylesheet(object_name: str, declarations: str) -> str:
+    """Стиль только для самой карточки, без каскада на вложенные QLabel."""
+    return f"QFrame#{object_name} {{ {declarations} }}\n{CHILD_FRAME_RESET_QSS}"
+
+
+COMPACT_BUTTON_QSS = """
+QPushButton {
+    padding: 0px;
+    min-width: 0px;
+    min-height: 0px;
+}
+"""
+
+
+def reset_child_frame_styles(root) -> None:
+    """Вернуть подписям нормальные поля, если родительский QFrame задал padding."""
+    if root is None:
+        return
+    try:
+        from PyQt6.QtWidgets import QLabel, QListWidget
+    except ImportError:
+        return
+    for label in root.findChildren(QLabel):
+        sheet = label.styleSheet() or ""
+        if "padding:" not in sheet.replace(" ", ""):
+            label.setStyleSheet((sheet + "\n" if sheet else "") + "padding: 0px; border: none;")
+    for listing in root.findChildren(QListWidget):
+        sheet = listing.styleSheet() or ""
+        if "padding:" not in sheet.replace(" ", ""):
+            listing.setStyleSheet((sheet + "\n" if sheet else "") + "padding: 0px;")
+
+
 def sync_config_colors_with_theme() -> None:
     """
     Подставляет в config.settings.COLORS текст/фон под текущую тему,
@@ -88,16 +135,39 @@ class Styles:
     def _get_light_stylesheet():
         return """
             QMainWindow {
-                background-color: #F0F2F5;
+                background-color: #F3F6F4;
             }
             QWidget {
                 font-family: -apple-system, 'Helvetica Neue', 'Segoe UI', Arial;
                 font-size: 14px;
-                color: #2C3E50;
+                color: #1C2B24;
+            }
+            QWidget#contentPane {
+                background-color: #F3F6F4;
             }
             QFrame#sidebar {
-                background-color: #FFFFFF;
-                border-right: 1px solid #E0E0E0;
+                background-color: #12352C;
+                border-right: none;
+            }
+            QScrollArea#navScroll, QWidget#navHost {
+                background-color: transparent;
+                border: none;
+            }
+            QLabel#brandTitle {
+                color: #F4FBF7;
+                font-size: 18px;
+                font-weight: 700;
+            }
+            QLabel#brandSubtitle {
+                color: #9FCBB8;
+                font-size: 12px;
+            }
+            QLabel#navSection {
+                color: #8FB8A6;
+                font-size: 11px;
+                font-weight: 700;
+                letter-spacing: 0.8px;
+                padding: 12px 10px 4px 10px;
             }
             QPushButton {
                 background-color: #F5F6F8;
@@ -125,48 +195,53 @@ class Styles:
                 background-color: transparent;
                 border: none;
                 text-align: left;
-                padding: 12px 20px;
-                border-radius: 8px;
-                color: #2C3E50;
+                padding: 10px 12px;
+                border-radius: 12px;
+                color: #D7EDE3;
                 font-weight: 500;
             }
             QPushButton#navButton:hover {
-                background-color: #F0F2F5;
+                background-color: #1B4A3C;
+                color: #FFFFFF;
             }
             QPushButton#navButton:checked {
-                background-color: #EBF5FB;
-                color: #3498DB;
-                font-weight: bold;
+                background-color: #1F8A64;
+                color: #FFFFFF;
+                font-weight: 700;
             }
             QPushButton#navButton:pressed {
-                padding-top: 14px;
-                padding-bottom: 10px;
-                background-color: #E0E4E8;
+                padding-top: 11px;
+                padding-bottom: 9px;
+                background-color: #176B4E;
             }
             QScrollArea {
                 border: none;
                 background-color: transparent;
             }
+            QLabel {
+                background-color: transparent;
+                border: none;
+            }
             QLabel#titleLabel {
-                font-size: 24px;
-                font-weight: bold;
-                color: #2C3E50;
+                font-size: 26px;
+                font-weight: 700;
+                color: #163028;
             }
             QFrame#card {
                 background-color: #FFFFFF;
-                border-radius: 12px;
-                border: 1px solid #E0E0E0;
+                border-radius: 16px;
+                border: 1px solid #E1EAE5;
             }
             QPushButton#primaryBtn {
-                background-color: #FFFFFF;
-                color: #1a1a1a;
-                border: 2px solid #1a1a1a;
-                border-radius: 8px;
-                padding: 10px 20px;
-                font-weight: bold;
+                background-color: #1F8A64;
+                color: #FFFFFF;
+                border: none;
+                border-radius: 12px;
+                padding: 10px 18px;
+                font-weight: 700;
             }
             QPushButton#primaryBtn:hover {
-                background-color: #F0F2F5;
+                background-color: #187454;
             }
             QPushButton#primaryBtn:pressed {
                 padding-top: 12px;
@@ -541,16 +616,38 @@ class Styles:
     def _get_dark_stylesheet():
         return """
             QMainWindow {
-                background-color: #121212;
+                background-color: #101614;
             }
             QWidget {
                 font-family: -apple-system, 'Helvetica Neue', 'Segoe UI', Arial;
                 font-size: 14px;
-                color: #E0E0E0;
+                color: #E7F2EC;
+            }
+            QWidget#contentPane {
+                background-color: #101614;
             }
             QFrame#sidebar {
-                background-color: #1E1E1E;
-                border-right: 1px solid #333333;
+                background-color: #0C241D;
+                border-right: none;
+            }
+            QScrollArea#navScroll, QWidget#navHost {
+                background-color: transparent;
+                border: none;
+            }
+            QLabel#brandTitle {
+                color: #F4FBF7;
+                font-size: 18px;
+                font-weight: 700;
+            }
+            QLabel#brandSubtitle {
+                color: #9FCBB8;
+                font-size: 12px;
+            }
+            QLabel#navSection {
+                color: #8FB8A6;
+                font-size: 11px;
+                font-weight: 700;
+                padding: 12px 10px 4px 10px;
             }
             QPushButton {
                 background-color: #3A3A3A;
@@ -577,28 +674,32 @@ class Styles:
                 background-color: transparent;
                 border: none;
                 text-align: left;
-                padding: 12px 20px;
-                border-radius: 8px;
-                color: #B0B0B0;
+                padding: 10px 12px;
+                border-radius: 12px;
+                color: #D7EDE3;
                 font-weight: 500;
             }
             QPushButton#navButton:hover {
-                background-color: #2C2C2C;
+                background-color: #16382E;
                 color: #FFFFFF;
             }
             QPushButton#navButton:checked {
-                background-color: #2C3E50;
-                color: #4FC3F7;
-                font-weight: bold;
+                background-color: #1F8A64;
+                color: #FFFFFF;
+                font-weight: 700;
             }
             QPushButton#navButton:pressed {
-                padding-top: 14px;
-                padding-bottom: 10px;
-                background-color: #252525;
+                padding-top: 11px;
+                padding-bottom: 9px;
+                background-color: #176B4E;
             }
             QScrollArea {
                 border: none;
                 background-color: transparent;
+            }
+            QLabel {
+                background-color: transparent;
+                border: none;
             }
             QLabel#titleLabel {
                 font-size: 24px;

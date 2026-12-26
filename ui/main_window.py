@@ -3,12 +3,14 @@ import logging
 import os
 import sys
 from PyQt6.QtWidgets import QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLabel, QStackedWidget, QFrame, \
-    QSizePolicy, QApplication, QMenuBar, QMenu
+    QSizePolicy, QApplication, QMenuBar, QMenu, QScrollArea
 from PyQt6.QtCore import Qt, QSize
 from PyQt6.QtGui import QIcon, QFont, QAction, QKeySequence
 
 # Импорт стилей
-from ui.styles import Styles, set_theme
+from ui.styles import Styles, set_theme, reset_child_frame_styles
+from ui.components.theme_toggle import ThemeToggle
+from ui.icons import app_icon, clear_icon_cache
 
 _log = logging.getLogger(__name__)
 
@@ -190,77 +192,109 @@ class MainWindow(QMainWindow):
 
         sidebar = QFrame()
         sidebar.setObjectName("sidebar")
-        sidebar.setFixedWidth(280)
+        sidebar.setFixedWidth(268)
         sidebar.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Expanding)
 
         sidebar_layout = QVBoxLayout(sidebar)
-        sidebar_layout.setSpacing(10)
-        sidebar_layout.setContentsMargins(20, 30, 20, 30)
+        sidebar_layout.setSpacing(4)
+        sidebar_layout.setContentsMargins(16, 22, 16, 18)
 
-        logo_label = QLabel("🍏 HealthAI")
-        logo_label.setFont(QFont("Arial", 20, QFont.Weight.Bold))
-        logo_label.setStyleSheet("color: #3498DB; padding: 10px 0;")
-        logo_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        sidebar_layout.addWidget(logo_label)
+        brand = QWidget()
+        brand_layout = QHBoxLayout(brand)
+        brand_layout.setContentsMargins(8, 0, 8, 12)
+        brand_layout.setSpacing(10)
+        logo_icon = QLabel()
+        logo_icon.setPixmap(app_icon("logo", "#7DDBB0", 28).pixmap(28, 28))
+        brand_text = QVBoxLayout()
+        brand_text.setSpacing(0)
+        logo_label = QLabel("HealthAI")
+        logo_label.setObjectName("brandTitle")
+        logo_label.setFont(QFont(".AppleSystemUIFont", 18, QFont.Weight.Bold))
+        subtitle = QLabel("Питание и привычки")
+        subtitle.setObjectName("brandSubtitle")
+        brand_text.addWidget(logo_label)
+        brand_text.addWidget(subtitle)
+        brand_layout.addWidget(logo_icon)
+        brand_layout.addLayout(brand_text)
+        brand_layout.addStretch()
+        sidebar_layout.addWidget(brand)
 
         self.nav_buttons = []
-        pages = [
-            ("📊 Дашборд", DashboardPage),
-            ("👤 Профиль", ProfilePage),
-            ("🧮 Калькулятор", CalculatorPage),
-            ("📔 Дневник", DiaryPage),
-            ("📅 Планировщик", PlannerPage),
-            ("🥗 Рецепты", RecipesPage),
-            ("🍎 Продукты", ProductsPage),
-            ("🤖 AI Нутрициолог", AIChatPage),
-            ("📈 Аналитика", AnalyticsPage),
-            ("📸 Фото еды", PhotoAnalysisPage),
-            ("🏆 Достижения", AchievementsPage),
-            ("⚙️ Настройки", None)
+        nav_host = QWidget()
+        nav_host.setObjectName("navHost")
+        nav_layout = QVBoxLayout(nav_host)
+        nav_layout.setContentsMargins(0, 0, 0, 0)
+        nav_layout.setSpacing(4)
+        sections = [
+            ("Обзор", [
+                ("dashboard", "Дашборд", DashboardPage),
+                ("profile", "Профиль", ProfilePage),
+                ("calculator", "Калькулятор", CalculatorPage),
+            ]),
+            ("Питание", [
+                ("diary", "Дневник", DiaryPage),
+                ("planner", "Планировщик", PlannerPage),
+                ("recipes", "Рецепты", RecipesPage),
+                ("products", "Продукты", ProductsPage),
+                ("photo", "Фото еды", PhotoAnalysisPage),
+            ]),
+            ("Помощник", [
+                ("chat", "AI нутрициолог", AIChatPage),
+                ("analytics", "Аналитика", AnalyticsPage),
+                ("achievements", "Достижения", AchievementsPage),
+            ]),
+            ("Настройки", [
+                ("notifications", "Уведомления", SettingsNotificationsPage),
+                ("diets", "Диеты", SpecialDietsPage),
+                ("api", "Сервисы API", APIIntegrationPage),
+            ]),
         ]
 
-        for text, page_class in pages:
-            if page_class is None:
-                line = QFrame()
-                line.setFrameShape(QFrame.Shape.HLine)
-                line.setStyleSheet("background-color: #E0E0E0; margin: 10px 0;")
-                line.setFixedHeight(1)
-                sidebar_layout.addWidget(line)
-                continue
+        for section_title, items in sections:
+            section = QLabel(section_title.upper())
+            section.setObjectName("navSection")
+            nav_layout.addWidget(section)
+            for icon_name, text, page_class in items:
+                btn = QPushButton(text)
+                btn.setObjectName("navButton")
+                btn.setCheckable(True)
+                btn.setCursor(Qt.CursorShape.PointingHandCursor)
+                btn.setProperty("iconName", icon_name)
+                btn.setIcon(app_icon(icon_name, "#D7EDE3", 18))
+                btn.setIconSize(QSize(18, 18))
+                btn.clicked.connect(lambda checked, p=page_class: self.navigate_to(p))
+                nav_layout.addWidget(btn)
+                self.nav_buttons.append((btn, page_class))
 
-            btn = QPushButton(text)
-            btn.setObjectName("navButton")
-            btn.setCheckable(True)
-            btn.clicked.connect(lambda checked, p=page_class: self.navigate_to(p))
-            sidebar_layout.addWidget(btn)
-            self.nav_buttons.append((btn, page_class))
+        nav_layout.addStretch()
+        nav_scroll = QScrollArea()
+        nav_scroll.setObjectName("navScroll")
+        nav_scroll.setWidgetResizable(True)
+        nav_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        nav_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        nav_scroll.setWidget(nav_host)
+        sidebar_layout.addWidget(nav_scroll, 1)
 
-        settings_btns = [
-            ("🔔 Уведомления", SettingsNotificationsPage),
-            ("🥗 Диеты", SpecialDietsPage),
-            ("🌐 API", APIIntegrationPage)
-        ]
+        self.theme_toggle = ThemeToggle()
+        self.theme_toggle.theme_changed.connect(self._on_theme_changed)
+        sidebar_layout.addWidget(self.theme_toggle, alignment=Qt.AlignmentFlag.AlignCenter)
 
-        for text, page_class in settings_btns:
-            btn = QPushButton(text)
-            btn.setObjectName("navButton")
-            btn.setCheckable(True)
-            btn.setStyleSheet("font-size: 13px; padding-left: 30px;")
-            btn.clicked.connect(lambda checked, p=page_class: self.navigate_to(p))
-            sidebar_layout.addWidget(btn)
-            self.nav_buttons.append((btn, page_class))
-
-        sidebar_layout.addStretch()
+        content = QWidget()
+        content.setObjectName("contentPane")
+        content_layout = QVBoxLayout(content)
+        content_layout.setContentsMargins(20, 18, 20, 18)
+        content_layout.setSpacing(0)
 
         self.stack = QStackedWidget()
-        self.stack.setStyleSheet("background-color: transparent;")
+        self.stack.setStyleSheet("QStackedWidget { background-color: transparent; }")
+        content_layout.addWidget(self.stack)
 
         # Ленивая загрузка: тяжёлые страницы (matplotlib, torch, AIEngine) создаются при первом входе,
         # а не при старте — меньше конфликтов нативных библиотек с Qt на macOS.
         self.pages: dict = {}
 
         main_layout.addWidget(sidebar)
-        main_layout.addWidget(self.stack)
+        main_layout.addWidget(content, 1)
 
         self.navigate_to(DashboardPage)
 
@@ -281,6 +315,7 @@ class MainWindow(QMainWindow):
             return err
         self.stack.addWidget(page)
         self.pages[page_class] = page
+        reset_child_frame_styles(page)
         _log.debug("Страница создана: %s", page_class.__name__)
         return page
 
@@ -299,6 +334,7 @@ class MainWindow(QMainWindow):
 
         if hasattr(page, "refresh") and callable(page.refresh):
             page.refresh()
+        reset_child_frame_styles(page)
 
     def update_calorie_display(self):
         dashboard = self.pages.get(DashboardPage)
@@ -331,6 +367,14 @@ class MainWindow(QMainWindow):
             app.setStyleSheet(Styles.get_stylesheet())
         self.setStyleSheet("")
 
+    def _on_theme_changed(self, _theme_name: str) -> None:
+        clear_icon_cache()
+        self.apply_styles()
+        for btn, _page in self.nav_buttons:
+            icon_name = btn.property("iconName")
+            if icon_name:
+                btn.setIcon(app_icon(str(icon_name), "#D7EDE3", 18))
+
     def closeEvent(self, event):
         self._shutdown_chat_workers_once()
         self._shutdown_photo_ml_once()
@@ -348,6 +392,10 @@ if __name__ == "__main__":
     os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
     os.environ.setdefault("OMP_NUM_THREADS", "1")
 
+    from core.gui_platform import ensure_visible_gui_platform, present_window
+
+    ensure_visible_gui_platform()
+
     from core.app_logging import setup_logging
     from core.qt_lifecycle import (
         exit_after_qt_exec,
@@ -358,10 +406,11 @@ if __name__ == "__main__":
     setup_logging()
     QApplication.setAttribute(Qt.ApplicationAttribute.AA_DontUseNativeDialogs, True)
     app = QApplication(sys.argv)
+    app.setStyle("Fusion")
     pyqt6_disable_sip_destroy_on_exit()
     set_theme("light")
     window = MainWindow()
-    window.show()
+    present_window(window)
     app.aboutToQuit.connect(qt_safe_teardown)
     rc = app.exec()
     exit_after_qt_exec(rc)

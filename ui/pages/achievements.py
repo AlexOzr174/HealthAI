@@ -271,7 +271,7 @@ class AchievementsPage(QWidget):
 
     def create_achievements_grid(self) -> QFrame:
         frame = QFrame()
-        frame.setStyleSheet("background-color: transparent;")
+        frame.setStyleSheet("QFrame { background-color: transparent; }")
 
         layout = QVBoxLayout(frame)
 
@@ -307,10 +307,10 @@ class AchievementsPage(QWidget):
 
         self.unlocked_scroll = QScrollArea()
         self.unlocked_scroll.setWidgetResizable(True)
-        self.unlocked_scroll.setStyleSheet("background-color: transparent; border: none;")
+        self.unlocked_scroll.setStyleSheet("QScrollArea { background-color: transparent; border: none; }")
         self.unlocked_scroll.setMinimumHeight(200)
         self.unlocked_container = QWidget()
-        self.unlocked_container.setStyleSheet("background-color: transparent;")
+        self.unlocked_container.setStyleSheet("QWidget { background-color: transparent; }")
         self.unlocked_layout_grid = QGridLayout(self.unlocked_container)
         self.unlocked_layout_grid.setSpacing(12)
         self.unlocked_scroll.setWidget(self.unlocked_container)
@@ -337,10 +337,10 @@ class AchievementsPage(QWidget):
 
         self.available_scroll = QScrollArea()
         self.available_scroll.setWidgetResizable(True)
-        self.available_scroll.setStyleSheet("background-color: transparent; border: none;")
+        self.available_scroll.setStyleSheet("QScrollArea { background-color: transparent; border: none; }")
         self.available_scroll.setMinimumHeight(200)
         self.available_container = QWidget()
-        self.available_container.setStyleSheet("background-color: transparent;")
+        self.available_container.setStyleSheet("QWidget { background-color: transparent; }")
         self.available_layout_grid = QGridLayout(self.available_container)
         self.available_layout_grid.setSpacing(12)
         self.available_scroll.setWidget(self.available_container)

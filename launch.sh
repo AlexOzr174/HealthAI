@@ -5,6 +5,11 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "${SCRIPT_DIR}"
 
+# Обычный запуск должен показать окно. offscreen оставляем только для автотестов.
+if [ "${HEALTHAI_ALLOW_OFFSCREEN:-}" != "1" ]; then
+  unset QT_QPA_PLATFORM
+fi
+
 if [ ! -f "${SCRIPT_DIR}/main.py" ]; then
   echo "Ошибка: main.py не найден в ${SCRIPT_DIR}"
   exit 1

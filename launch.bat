@@ -2,6 +2,9 @@
 setlocal EnableDelayedExpansion
 cd /d "%~dp0"
 
+REM Обычный запуск должен показать окно. offscreen оставляем только для автотестов.
+if /I not "%HEALTHAI_ALLOW_OFFSCREEN%"=="1" set "QT_QPA_PLATFORM="
+
 if not exist "main.py" (
   echo Ошибка: main.py не найден в %CD%
   pause

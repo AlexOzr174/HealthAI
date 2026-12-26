@@ -8,9 +8,10 @@ from datetime import date, timedelta
 from typing import List
 
 from config.settings import COLORS
+from ui.styles import card_stylesheet
 from database.operations import (get_user, save_weekly_plan, get_weekly_plan,
                                   get_recipes_by_diet, get_all_recipes,
-                                  get_weekly_shopping_list)
+                                  get_weekly_shopping_list, get_recipe_by_id)
 from database.models import Recipe
 from core.recommender import SimpleRecommender
 
@@ -41,6 +42,7 @@ class PlannerPage(QWidget):
 
         # План питания
         plan_frame = self.create_meal_plan()
+        plan_frame.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Maximum)
         content_layout.addWidget(plan_frame, stretch=2)
 
         # Список покупок
@@ -48,6 +50,7 @@ class PlannerPage(QWidget):
         content_layout.addWidget(shopping_frame, stretch=1)
 
         layout.addLayout(content_layout)
+        layout.addStretch()
 
     def refresh(self):
         """Обновление данных страницы"""
@@ -62,13 +65,15 @@ class PlannerPage(QWidget):
     def create_week_selector(self) -> QFrame:
         """Создание выбора недели"""
         frame = QFrame()
-        frame.setStyleSheet(f"""
-            QFrame {{
+        frame.setObjectName("plannerWeekCard")
+        frame.setStyleSheet(card_stylesheet(
+            "plannerWeekCard",
+            f"""
                 background-color: {COLORS['surface']};
                 border-radius: 12px;
                 padding: 12px;
-            }}
-        """)
+            """,
+        ))
 
         layout = QHBoxLayout(frame)
 
@@ -82,6 +87,7 @@ class PlannerPage(QWidget):
                 border: 2px solid #2C3E50;
                 border-radius: 8px;
                 font-size: 16px;
+                padding: 0px;
             }}
             QPushButton:hover {{ background-color: {COLORS['border']}; }}
         """)
@@ -107,6 +113,7 @@ class PlannerPage(QWidget):
                 border: 2px solid #2C3E50;
                 border-radius: 8px;
                 font-size: 16px;
+                padding: 0px;
             }}
             QPushButton:hover {{ background-color: {COLORS['border']}; }}
         """)
@@ -157,13 +164,15 @@ class PlannerPage(QWidget):
     def create_meal_plan(self) -> QFrame:
         """Создание сетки плана питания"""
         frame = QFrame()
-        frame.setStyleSheet(f"""
-            QFrame {{
+        frame.setObjectName("plannerMealPlanCard")
+        frame.setStyleSheet(card_stylesheet(
+            "plannerMealPlanCard",
+            f"""
                 background-color: {COLORS['surface']};
                 border-radius: 12px;
                 padding: 16px;
-            }}
-        """)
+            """,
+        ))
 
         layout = QVBoxLayout(frame)
 
@@ -191,19 +200,24 @@ class PlannerPage(QWidget):
             self.day_frames[i] = day_frame
 
         layout.addLayout(self.week_grid)
+        layout.addStretch()
 
         return frame
 
     def create_day_card(self, day_num: int, day_name: str) -> QFrame:
         """Создание карточки дня"""
         card = QFrame()
-        card.setStyleSheet(f"""
-            QFrame {{
+        card.setObjectName("plannerDayCard")
+        card.setMinimumWidth(108)
+        card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Maximum)
+        card.setStyleSheet(card_stylesheet(
+            "plannerDayCard",
+            f"""
                 background-color: {COLORS['background']};
                 border-radius: 8px;
                 padding: 8px;
-            }}
-        """)
+            """,
+        ))
 
         layout = QVBoxLayout(card)
         layout.setSpacing(4)
@@ -249,61 +263,79 @@ class PlannerPage(QWidget):
                          icon: str) -> QFrame:
         """Создание слота приёма пищи"""
         frame = QFrame()
-        frame.setStyleSheet(f"""
-            QFrame {{
-                background-color: {COLORS['surface']};
-                border-radius: 4px;
-                padding: 4px;
-                min-height: 40px;
-            }}
-            QFrame:hover {{
-                border: 1px solid {COLORS['primary_light']};
-            }}
+        frame.setObjectName("plannerMealSlot")
+        frame.setMinimumHeight(52)
+        frame.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Maximum)
+        frame.setStyleSheet("""
+            QFrame#plannerMealSlot {
+                background-color: #FFFFFF;
+                border-radius: 6px;
+                border: 1px solid #E1EAE5;
+            }
+            QFrame#plannerMealSlot:hover {
+                border: 1px solid #1F8A64;
+            }
+            QLabel {
+                padding: 0px;
+                border: none;
+                background: transparent;
+            }
         """)
 
-        layout = QHBoxLayout(frame)
-        layout.setContentsMargins(4, 2, 4, 2)
+        layout = QVBoxLayout(frame)
+        layout.setContentsMargins(6, 4, 6, 4)
+        layout.setSpacing(2)
 
+        top = QHBoxLayout()
         icon_label = QLabel(icon)
         icon_label.setStyleSheet("font-size: 12px;")
-        layout.addWidget(icon_label)
+        top.addWidget(icon_label)
+        top.addStretch()
+
+        add_btn = QPushButton("+")
+        add_btn.setFixedSize(22, 22)
+        add_btn.setStyleSheet("""
+            QPushButton {
+                background-color: #FFFFFF;
+                color: #1a1a1a;
+                border: 1px solid #2C3E50;
+                border-radius: 4px;
+                font-size: 13px;
+                font-weight: bold;
+                padding: 0px;
+            }
+            QPushButton:hover { background-color: #F0F2F5; }
+        """)
+        top.addWidget(add_btn)
+        layout.addLayout(top)
 
         meal_label = QLabel("Нажмите +")
+        meal_label.setWordWrap(True)
         meal_label.setStyleSheet(f"""
             font-size: 10px;
             color: {COLORS['text_hint']};
         """)
-        meal_label.setAlignment(Qt.AlignmentFlag.AlignLeft)
-        layout.addWidget(meal_label, stretch=1)
-
-        add_btn = QPushButton("+")
-        add_btn.setFixedSize(18, 18)
-        add_btn.setStyleSheet(f"""
-            QPushButton {{
-                background-color: #FFFFFF;
-                color: #1a1a1a;
-                border: 2px solid #2C3E50;
-                border-radius: 4px;
-                font-size: 12px;
-                font-weight: bold;
-            }}
-            QPushButton:hover {{ background-color: #F0F2F5; }}
-        """)
+        meal_label.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+        layout.addWidget(meal_label)
         add_btn.clicked.connect(lambda: self.add_meal_to_day(day_num, meal_type))
-        layout.addWidget(add_btn)
+        frame.meal_label = meal_label
+        frame.add_btn = add_btn
 
         return frame
 
     def create_shopping_list(self) -> QFrame:
         """Создание списка покупок"""
         frame = QFrame()
-        frame.setStyleSheet(f"""
-            QFrame {{
+        frame.setObjectName("plannerShopCard")
+        frame.setMinimumWidth(240)
+        frame.setStyleSheet(card_stylesheet(
+            "plannerShopCard",
+            f"""
                 background-color: {COLORS['surface']};
                 border-radius: 12px;
                 padding: 16px;
-            }}
-        """)
+            """,
+        ))
 
         layout = QVBoxLayout(frame)
 
@@ -318,6 +350,7 @@ class PlannerPage(QWidget):
         layout.addSpacing(8)
 
         self.shopping_list = QListWidget()
+        self.shopping_list.setWordWrap(True)
         self.shopping_list.setStyleSheet(f"""
             QListWidget {{
                 background-color: {COLORS['background']};
@@ -378,9 +411,11 @@ class PlannerPage(QWidget):
         for day_num in range(7):
             for meal_type in ['breakfast', 'lunch', 'dinner', 'snack']:
                 slot = self.day_meals[day_num][meal_type]
-                layout = slot.layout()
-                meal_label = layout.itemAt(1).widget()
+                meal_label = slot.meal_label
                 meal_label.setText("Нажмите +")
+                meal_label.setToolTip("")
+                slot.add_btn.setProperty('recipe_id', None)
+                slot.add_btn.setProperty('calories', None)
                 meal_label.setStyleSheet(f"""
                     font-size: 10px;
                     color: {COLORS['text_hint']};
@@ -391,13 +426,18 @@ class PlannerPage(QWidget):
 
         for item in plan:
             slot = self.day_meals[item.day_of_week][item.meal_type]
-            layout = slot.layout()
-            meal_label = layout.itemAt(1).widget()
+            meal_label = slot.meal_label
 
+            recipe = get_recipe_by_id(item.recipe_id) if item.recipe_id else None
             if item.custom_meal:
-                meal_label.setText(item.custom_meal[:15] + "..." if len(item.custom_meal) > 15 else item.custom_meal)
+                meal_label.setText(item.custom_meal)
+            elif recipe:
+                meal_label.setText(recipe.name)
             else:
                 meal_label.setText("Рецепт")
+            meal_label.setToolTip(meal_label.text())
+            slot.add_btn.setProperty('recipe_id', item.recipe_id)
+            slot.add_btn.setProperty('calories', item.calories)
 
             meal_label.setStyleSheet(f"""
                 font-size: 10px;
@@ -447,10 +487,10 @@ class PlannerPage(QWidget):
     def set_meal_for_day(self, day_num: int, meal_type: str, recipe: Recipe):
         """Установка блюда на день"""
         slot = self.day_meals[day_num][meal_type]
-        layout = slot.layout()
-        meal_label = layout.itemAt(1).widget()
+        meal_label = slot.meal_label
 
-        meal_label.setText(recipe.name[:20] + "..." if len(recipe.name) > 20 else recipe.name)
+        meal_label.setText(recipe.name)
+        meal_label.setToolTip(recipe.name)
         meal_label.setStyleSheet(f"""
             font-size: 10px;
             color: {COLORS['text_primary']};
@@ -458,7 +498,7 @@ class PlannerPage(QWidget):
         """)
 
         # Сохраняем данные в атрибуты кнопки для экспорта
-        add_btn = layout.itemAt(2).widget()
+        add_btn = slot.add_btn
         add_btn.setProperty('recipe_id', recipe.id)
         add_btn.setProperty('calories', recipe.calories)
 
@@ -503,8 +543,7 @@ class PlannerPage(QWidget):
         for day_num in range(7):
             for meal_type in ['breakfast', 'lunch', 'dinner', 'snack']:
                 slot = self.day_meals[day_num][meal_type]
-                layout = slot.layout()
-                add_btn = layout.itemAt(2).widget()
+                add_btn = slot.add_btn
 
                 recipe_id = add_btn.property('recipe_id')
                 calories = add_btn.property('calories')
