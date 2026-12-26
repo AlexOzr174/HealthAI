@@ -14,7 +14,7 @@ goto after_setup
 
 :do_setup
 echo.
-echo Первый запуск: установка зависимостей, Ollama и моделей ^(setup.bat^)...
+echo Первый запуск: установка зависимостей Python ^(setup.bat^)...
 echo.
 call "%~dp0setup.bat"
 if errorlevel 1 (
@@ -24,13 +24,6 @@ if errorlevel 1 (
 )
 
 :after_setup
-call "%~dp0scripts\ensure_ollama_models.bat"
-if errorlevel 1 (
-  echo [HealthAI] Не удалось подготовить Ollama.
-  pause
-  exit /b 1
-)
-
 set "OLLAMA_MODELS=%CD%\models\ollama"
 set "OLLAMA_HOST=127.0.0.1:11435"
 set "HEALTHAI_OLLAMA_HOST=http://127.0.0.1:11435"

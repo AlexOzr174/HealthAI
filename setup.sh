@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Единая первоначальная установка HealthAI (macOS / Linux):
-#   Python venv → pip install → settings.env → Ollama + модели в models/ollama
+#   Python venv → pip install → settings.env. Модели скачивает само приложение.
 # Запуск: ./setup.sh   — либо автоматически при первом ./launch.sh
 
 set -euo pipefail
@@ -47,10 +47,7 @@ else
   echo "[3/4] Файл settings.env уже существует — не перезаписываем."
 fi
 
-echo "[4/4] Ollama и модели (локально в models/ollama)..."
-chmod +x "${ROOT}/scripts/ensure_ollama_models.sh" 2>/dev/null || true
-# shellcheck source=/dev/null
-source "${ROOT}/scripts/ensure_ollama_models.sh"
+echo "[4/4] Модели скачает само приложение при первом запуске (runtime/ и models/ollama)."
 
 touch "${ROOT}/.healthai_setup_complete"
 echo ""

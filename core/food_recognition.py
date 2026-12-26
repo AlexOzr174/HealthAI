@@ -170,7 +170,7 @@ class FoodImageRecognizer:
         try:
             if p.suffix.lower() == ".pth":
                 import torch
-                from torchvision.models import resnet50
+                from torchvision.models import ResNet50_Weights, resnet50
 
                 model = resnet50(weights=None)
                 try:
@@ -180,7 +180,7 @@ class FoodImageRecognizer:
                 model.load_state_dict(state)
                 model.eval()
                 self._torch_model = model
-                self._torch_preprocess = None
+                self._torch_preprocess = ResNet50_Weights.DEFAULT.transforms()
                 self.backend = "torch"
                 return
         except Exception as e:

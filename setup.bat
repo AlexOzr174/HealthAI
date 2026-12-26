@@ -50,13 +50,7 @@ if not exist "settings.env" (
   echo [3/4] settings.env уже существует.
 )
 
-echo [4/4] Ollama и модели...
-call "%~dp0scripts\ensure_ollama_models.bat"
-if errorlevel 1 (
-  echo Ошибка подготовки Ollama.
-  pause
-  exit /b 1
-)
+echo [4/4] Модели скачает само приложение при первом запуске.
 
 echo.> ".healthai_setup_complete"
 echo.
