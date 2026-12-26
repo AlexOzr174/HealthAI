@@ -35,6 +35,7 @@ registry/
 
 # Локальная SQLite (создаётся при первом запуске)
 database/*.db
+database/photo_corrections/
 
 # Bootstrap / отчёты / сгенерированные артефакты (не в истории git)
 get-pip.py

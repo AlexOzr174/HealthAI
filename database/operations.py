@@ -12,6 +12,7 @@ from .models import (
     UserAchievement,
     WeeklyPlan,
     ChatMessage,
+    PhotoCorrection,
 )
 from .init_db import get_engine
 
@@ -691,5 +692,44 @@ def get_user_stats(user_id):
             'week': week_totals,
             'today_meals_count': len(today_meals),
         }
+    finally:
+        session.close()
+
+
+def add_photo_correction(user_id, data):
+    """Сохранить исправление распознавания фото."""
+    session = get_session()
+    try:
+        row = PhotoCorrection(
+            user_id=user_id,
+            image_path=data["image_path"],
+            embedding_json=data["embedding_json"],
+            predicted_name=data.get("predicted_name"),
+            correct_name=data["correct_name"],
+            product_id=data.get("product_id"),
+            grams=float(data.get("grams") or 100),
+            calories=float(data.get("calories") or 0),
+            protein=float(data.get("protein") or 0),
+            fat=float(data.get("fat") or 0),
+            carbs=float(data.get("carbs") or 0),
+        )
+        session.add(row)
+        session.commit()
+        return row.to_dict()
+    finally:
+        session.close()
+
+
+def list_photo_corrections(user_id):
+    """Вернуть исправления пользователя для поиска похожих фото."""
+    session = get_session()
+    try:
+        rows = (
+            session.query(PhotoCorrection)
+            .filter(PhotoCorrection.user_id == user_id)
+            .order_by(PhotoCorrection.created_at.desc())
+            .all()
+        )
+        return [row.to_dict() for row in rows]
     finally:
         session.close()

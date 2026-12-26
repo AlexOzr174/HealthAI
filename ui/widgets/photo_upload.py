@@ -2,7 +2,8 @@
 Виджет загрузки и анализа фото еды
 """
 from PyQt6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QPushButton,
-                             QLabel, QFrame, QScrollArea, QGraphicsDropShadowEffect, QTextEdit)
+                             QLabel, QFrame, QScrollArea, QGraphicsDropShadowEffect, QTextEdit,
+                             QDialog)
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QPixmap, QFont, QIcon, QColor
 
@@ -11,7 +12,13 @@ from typing import Optional
 from core.config import get_food_model_path
 from core.food_display_ru import food_name_ru
 from core.food_recognition import FoodImageRecognizer
+from core.photo_feedback import (
+    correction_to_ui_results,
+    find_similar_correction,
+    save_correction,
+)
 from ai_engine.llm_chat_backend import LLMChatBackend
+from ui.dialogs.photo_correction_dialog import PhotoCorrectionDialog
 from ui.file_dialog_utils import get_open_image_path
 from ui.styles import CURRENT_THEME
 
@@ -208,6 +215,8 @@ class PhotoUploadWidget(QWidget):
         self._food_model_path = get_food_model_path()
         self._recognizer: Optional[FoodImageRecognizer] = None
         self._llm = LLMChatBackend()
+        self._last_results = None
+        self._last_embedding = []
         self.init_ui()
 
     def _get_recognizer(self) -> FoodImageRecognizer:
@@ -335,6 +344,12 @@ class PhotoUploadWidget(QWidget):
         self.analyze_button.clicked.connect(self.analyze_photo)
         self.analyze_button.hide()
         layout.addWidget(self.analyze_button)
+
+        self.correct_button = QPushButton("Неверно")
+        self.correct_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.correct_button.clicked.connect(self.correct_recognition)
+        self.correct_button.hide()
+        layout.addWidget(self.correct_button)
         
         # Результаты анализа
         self.results_scroll = QScrollArea()
@@ -395,7 +410,17 @@ class PhotoUploadWidget(QWidget):
             self.analyze_button.setText("🔍 Проанализировать")
             return
 
-        results = _recognition_to_ui_results(self._get_recognizer(), self.current_image_path)
+        recognizer = self._get_recognizer()
+        self._last_embedding = recognizer.embed_image(self.current_image_path)
+        user_id = 1
+        if self.main_window and getattr(self.main_window, "current_user", None):
+            user_id = self.main_window.current_user.id
+        similar = find_similar_correction(user_id, self._last_embedding)
+        if similar:
+            results = correction_to_ui_results(similar)
+        else:
+            results = _recognition_to_ui_results(recognizer, self.current_image_path)
+        self._last_results = results
         if results.get("source") == "model":
             label_entries: list[tuple[str, str]] = []
             for p in results.get("products", []):
@@ -413,7 +438,41 @@ class PhotoUploadWidget(QWidget):
         self.analyze_button.setEnabled(True)
         self.analyze_button.setText("🔍 Проанализировать снова")
 
+        self.correct_button.show()
         self.photo_analyzed.emit(results)
+
+    def correct_recognition(self):
+        """Открыть диалог правильного ответа и запомнить исправление."""
+        if not self.current_image_path or not self._last_results:
+            return
+        products = self._last_results.get("products") or []
+        predicted = products[0].get("name") if products else ""
+        dialog = PhotoCorrectionDialog(predicted, self)
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return
+        correct_name = dialog.correct_name()
+        if not correct_name:
+            return
+        product = dialog.selected_product()
+        if dialog.custom_name.text().strip():
+            product = None
+        user_id = 1
+        if self.main_window and getattr(self.main_window, "current_user", None):
+            user_id = self.main_window.current_user.id
+        if not self._last_embedding:
+            self._last_embedding = self._get_recognizer().embed_image(self.current_image_path)
+        saved = save_correction(
+            user_id,
+            self.current_image_path,
+            self._last_embedding,
+            predicted,
+            correct_name,
+            dialog.portion_grams(),
+            product,
+        )
+        saved["similarity"] = 1.0
+        self._last_results = correction_to_ui_results(saved)
+        self.display_results(self._last_results)
         
     def display_results(self, results: dict):
         """Отобразить результаты анализа"""
@@ -423,6 +482,13 @@ class PhotoUploadWidget(QWidget):
             if item.widget():
                 item.widget().deleteLater()
         
+        note = results.get("feedback_note")
+        if note:
+            note_label = QLabel(note)
+            note_label.setWordWrap(True)
+            note_label.setStyleSheet("font-size: 13px; color: #2E7D32;")
+            self.results_layout.addWidget(note_label)
+
         # Заголовок результатов
         total_label = QLabel(f"📊 Всего: {results['total_calories']} ккал")
         total_label.setStyleSheet("""
@@ -480,10 +546,13 @@ class PhotoUploadWidget(QWidget):
     def reset(self):
         """Сбросить виджет"""
         self.current_image_path = None
+        self._last_results = None
+        self._last_embedding = []
         self.preview_label.hide()
         self.preview_label.clear()
         self.upload_area.show()
         self.analyze_button.hide()
+        self.correct_button.hide()
         self.results_scroll.hide()
         
         while self.results_layout.count():

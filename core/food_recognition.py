@@ -204,6 +204,27 @@ class FoodImageRecognizer:
                 return key
         return ""
 
+    def embed_image(self, image_path: str) -> List[float]:
+        """Нормированный вектор снимка для поиска похожих исправлений."""
+        if self.backend != "torch" or self._torch_model is None:
+            return []
+        if not Path(image_path).exists():
+            return []
+        import torch
+        from PIL import Image
+
+        img = Image.open(image_path).convert("RGB")
+        if self._torch_preprocess is None:
+            return []
+        batch = self._torch_preprocess(img).unsqueeze(0)
+        backbone = torch.nn.Sequential(*list(self._torch_model.children())[:-1])
+        backbone.eval()
+        with torch.no_grad():
+            features = backbone(batch).flatten()
+            norm = float(features.norm().item()) or 1.0
+            features = features / norm
+        return [float(value) for value in features.cpu().tolist()]
+
     def recognize_food(self, image_path: str, top_k: int = 3) -> List[Dict]:
         if not Path(image_path).exists():
             return [{'error': 'file_not_found', 'message': 'Файл не найден', 'path': image_path}]

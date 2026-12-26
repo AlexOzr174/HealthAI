@@ -229,6 +229,41 @@ class UserAchievement(Base):
     achievement = relationship("Achievement")
 
 
+class PhotoCorrection(Base):
+    """Исправление распознавания фото: ответ пользователя и вектор снимка."""
+    __tablename__ = "photo_corrections"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    image_path = Column(String(500), nullable=False)
+    embedding_json = Column(Text, nullable=False)
+    predicted_name = Column(String(200), nullable=True)
+    correct_name = Column(String(200), nullable=False)
+    product_id = Column(Integer, ForeignKey("products.id"), nullable=True)
+    grams = Column(Float, nullable=False, default=100)
+    calories = Column(Float, nullable=False, default=0)
+    protein = Column(Float, nullable=False, default=0)
+    fat = Column(Float, nullable=False, default=0)
+    carbs = Column(Float, nullable=False, default=0)
+    created_at = Column(DateTime, default=datetime.now)
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "user_id": self.user_id,
+            "image_path": self.image_path,
+            "embedding_json": self.embedding_json,
+            "predicted_name": self.predicted_name,
+            "correct_name": self.correct_name,
+            "product_id": self.product_id,
+            "grams": self.grams,
+            "calories": self.calories,
+            "protein": self.protein,
+            "fat": self.fat,
+            "carbs": self.carbs,
+        }
+
+
 class WeeklyPlan(Base):
     """Модель недельного плана питания"""
     __tablename__ = 'weekly_plans'
