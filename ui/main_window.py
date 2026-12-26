@@ -9,6 +9,7 @@ from PyQt6.QtGui import QIcon, QFont, QAction, QKeySequence
 
 # Импорт стилей
 from ui.styles import Styles, set_theme
+from ui.components.theme_toggle import ThemeToggle
 
 _log = logging.getLogger(__name__)
 
@@ -250,6 +251,10 @@ class MainWindow(QMainWindow):
             sidebar_layout.addWidget(btn)
             self.nav_buttons.append((btn, page_class))
 
+        self.theme_toggle = ThemeToggle()
+        self.theme_toggle.theme_changed.connect(self._on_theme_changed)
+        sidebar_layout.addWidget(self.theme_toggle, alignment=Qt.AlignmentFlag.AlignCenter)
+
         sidebar_layout.addStretch()
 
         self.stack = QStackedWidget()
@@ -330,6 +335,9 @@ class MainWindow(QMainWindow):
                 apply_app_dark_palette(app)
             app.setStyleSheet(Styles.get_stylesheet())
         self.setStyleSheet("")
+
+    def _on_theme_changed(self, _theme_name: str) -> None:
+        self.apply_styles()
 
     def closeEvent(self, event):
         self._shutdown_chat_workers_once()

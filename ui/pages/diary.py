@@ -9,7 +9,7 @@ from PyQt6.QtCore import Qt, pyqtSignal
 
 from ui.components.press_feedback import attach_press_flash
 from ui.dialog_chrome import STANDARD_LIGHT_FORM_DIALOG_QSS, apply_light_dialog_chrome
-from datetime import datetime, date
+from datetime import datetime, date, timedelta
 
 # Импорт конфигурации с fallback
 try:
@@ -618,13 +618,13 @@ class DiaryPage(QWidget):
 
     def prev_day(self):
         """Переход к предыдущему дню"""
-        self.current_date = self.current_date.replace(day=self.current_date.day - 1)
+        self.current_date = self.current_date - timedelta(days=1)
         self.refresh()
 
     def next_day(self):
         """Переход к следующему дню"""
         if self.current_date < date.today():
-            self.current_date = self.current_date.replace(day=self.current_date.day + 1)
+            self.current_date = self.current_date + timedelta(days=1)
             self.refresh()
 
     def go_to_today(self):

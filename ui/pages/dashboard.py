@@ -31,7 +31,14 @@ except ImportError:
         'success_hover': '#229954'
     }
 
-from database.operations import get_today_meals, get_user_stats, get_recipes_by_diet
+from database.operations import (
+    get_today_meals,
+    get_user_stats,
+    get_recipes_by_diet,
+    get_user,
+    update_water_glasses,
+    unlock_achievement,
+)
 
 
 class DashboardPage(QWidget):
@@ -63,6 +70,9 @@ class DashboardPage(QWidget):
         # Карточки статистики
         stats_frame = self.create_stats_cards()
         left_layout.addWidget(stats_frame)
+
+        water_frame = self.create_water_frame()
+        left_layout.addWidget(water_frame)
 
         # График БЖУ
         macro_frame = self.create_macro_chart()
@@ -101,6 +111,8 @@ class DashboardPage(QWidget):
             self.carbs_value.setText("0г")
             self.recommendations_list.clear()
             self.meals_list.clear()
+            if hasattr(self, "water_label"):
+                self.water_label.setText("0 / 8")
             return
 
         # Обновляем приветствие
@@ -132,6 +144,9 @@ class DashboardPage(QWidget):
         self.protein_value.setText(f"{int(today['protein'])}г")
         self.fat_value.setText(f"{int(today['fat'])}г")
         self.carbs_value.setText(f"{int(today['carbs'])}г")
+
+        glasses = int(getattr(user, "water_glasses", 0) or 0)
+        self.water_label.setText(f"{glasses} / 8")
 
         # Прогресс-бары БЖУ (можно добавить логику на основе целей)
         # Пока оставим заглушки
@@ -239,6 +254,53 @@ class DashboardPage(QWidget):
         layout.addWidget(carbs_card, 1, 2)
 
         return frame
+
+    def create_water_frame(self) -> QFrame:
+        """Карточка учёта воды за день"""
+        frame = QFrame()
+        frame.setStyleSheet(f"""
+            QFrame {{
+                background-color: {COLORS['surface']};
+                border-radius: 12px;
+                padding: 16px;
+            }}
+        """)
+        layout = QHBoxLayout(frame)
+        layout.setSpacing(12)
+
+        title = QLabel("💧 Вода")
+        title.setStyleSheet(f"font-size: 16px; font-weight: bold; color: {COLORS['text_primary']};")
+        layout.addWidget(title)
+
+        self.water_label = QLabel("0 / 8")
+        self.water_label.setStyleSheet(f"font-size: 18px; font-weight: bold; color: {COLORS['primary']};")
+        layout.addWidget(self.water_label)
+        layout.addStretch()
+
+        minus_btn = QPushButton("−")
+        minus_btn.setFixedSize(36, 36)
+        minus_btn.clicked.connect(lambda: self._change_water(-1))
+        layout.addWidget(minus_btn)
+
+        plus_btn = QPushButton("+ стакан")
+        plus_btn.setObjectName("primaryBtn")
+        plus_btn.clicked.connect(lambda: self._change_water(1))
+        layout.addWidget(plus_btn)
+
+        return frame
+
+    def _change_water(self, delta: int) -> None:
+        user = self.main_window.current_user if self.main_window else None
+        if not user:
+            return
+        glasses = max(0, int(getattr(user, "water_glasses", 0) or 0) + delta)
+        update_water_glasses(user.id, glasses)
+        if glasses >= 8:
+            unlock_achievement(user.id, "water_master")
+        fresh = get_user(user.id)
+        if fresh and self.main_window:
+            self.main_window.current_user = fresh
+        self.refresh()
 
     def create_stat_card(self, icon: str, title: str, value: str,
                          accent_color: str, bg_color: str) -> QFrame:
