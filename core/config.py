@@ -34,6 +34,60 @@ def _get_env_path() -> Path:
     return _project_root() / 'settings.env'
 
 
+_API_ENV_KEYS = {
+    'edamam': ('EDAMAM_APP_ID', 'EDAMAM_APP_KEY'),
+    'usda': ('USDA_API_KEY',),
+    'spoonacular': ('SPOONACULAR_API_KEY',),
+    'nutritionix': ('NUTRITIONIX_APP_ID', 'NUTRITIONIX_APP_KEY'),
+}
+
+
+def save_api_credentials(service_id: str, raw_value: str) -> None:
+    """Сохраняет ключ сервиса в settings.env, не печатая секрет в консоль."""
+    service_id = (service_id or '').strip().lower()
+    value = (raw_value or '').strip()
+    if service_id not in _API_ENV_KEYS:
+        raise ValueError(f'Неизвестный сервис API: {service_id}')
+    if not value:
+        raise ValueError('Пустой API ключ')
+
+    updates: Dict[str, str] = {}
+    keys = _API_ENV_KEYS[service_id]
+    if len(keys) == 2:
+        parts = [part.strip() for part in value.replace(';', ':').replace(',', ':').split(':') if part.strip()]
+        if len(parts) >= 2:
+            updates[keys[0]] = parts[0]
+            updates[keys[1]] = parts[1]
+        else:
+            updates[keys[1]] = value
+    else:
+        updates[keys[0]] = value
+
+    env_path = _get_env_path()
+    existing_lines: list[str] = []
+    if env_path.exists():
+        existing_lines = env_path.read_text(encoding='utf-8').splitlines()
+
+    seen = set()
+    new_lines: list[str] = []
+    for line in existing_lines:
+        stripped = line.strip()
+        if stripped and not stripped.startswith('#') and '=' in stripped:
+            key = stripped.split('=', 1)[0].strip()
+            if key in updates:
+                new_lines.append(f'{key}={updates[key]}')
+                seen.add(key)
+                continue
+        new_lines.append(line)
+    for key, stored in updates.items():
+        if key not in seen:
+            new_lines.append(f'{key}={stored}')
+    env_path.write_text('\n'.join(new_lines).rstrip() + '\n', encoding='utf-8')
+
+    global _settings
+    _settings = None
+
+
 def get_api_keys(env_vars: Optional[Dict[str, str]] = None) -> Dict[str, str]:
     """Ключи для NutritionAPI (см. core/services/nutrition_api.py)."""
     if env_vars is None:
@@ -54,7 +108,11 @@ def get_api_keys(env_vars: Optional[Dict[str, str]] = None) -> Dict[str, str]:
 
 
 def _resolve_food_fallback() -> Optional[str]:
-    """PyTorch ResNet50 или Keras .h5 в models/vision."""
+    """PyTorch ResNet50 или Keras .h5 в models/vision.
+
+    Если локального файла нет, возвращаем маркер torchvision: приложение
+    скачает официальные веса ResNet50_Weights при первом распознавании.
+    """
     vdir = MODELS_DIR / "vision"
     pth = vdir / "resnet50.pth"
     if pth.is_file() and pth.stat().st_size > 1000:
@@ -63,7 +121,7 @@ def _resolve_food_fallback() -> Optional[str]:
         h5 = vdir / name
         if h5.is_file() and h5.stat().st_size > 10000:
             return str(h5)
-    return None
+    return "torchvision:resnet50"
 
 
 def get_food_model_path(env_vars: Optional[Dict[str, str]] = None) -> Optional[str]:
@@ -94,7 +152,8 @@ def describe_model_paths() -> str:
     lines = [
         f"Модели: {MODELS_DIR}",
         f"  Чат: Ollama ({'вкл' if o.get('enabled') else 'выкл'}) → {o.get('base_url')} / {o.get('model')}",
-        f"  Vision (фото): {f or 'не найден (положите resnet50.pth в models/vision)'}",
+        f"  Vision (фото): {f or 'не найден (положите resnet50.pth в models/vision)'}"
+        + (" — официальные веса torchvision ResNet50" if f == "torchvision:resnet50" else ""),
         f"  Каталог весов Ollama: {OLLAMA_MODELS_DIR} (не в git)",
     ]
     return "\n".join(lines)

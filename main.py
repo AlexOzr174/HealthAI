@@ -151,6 +151,11 @@ def main():
     # Инициализация базы данных
     is_first_launch = setup_application()
 
+    from ui.model_bootstrap import run_model_bootstrap
+    from core.ollama_runtime import stop_ollama_server
+
+    run_model_bootstrap(app)
+
     from ui.main_window import MainWindow
     from ui.pages.onboarding import OnboardingPage
 
@@ -177,6 +182,7 @@ def main():
 
     # Потоки чата (QThread): и в closeEvent, и в aboutToQuit — quit()/Cmd+Q может миновать closeEvent.
     app.aboutToQuit.connect(window.prepare_for_quit)
+    app.aboutToQuit.connect(stop_ollama_server)
     app.aboutToQuit.connect(qt_safe_teardown)
 
     # Запуск приложения

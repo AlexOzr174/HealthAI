@@ -1,8 +1,9 @@
 # Скрипт для расширения базы данных HealthAI
 # Добавляет 230+ продуктов и 50+ рецептов
 
+import os
 import sys
-sys.path.insert(0, '/workspace')
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from database.operations import get_session, get_all_products, get_all_recipes
 from database.models import Product, Recipe

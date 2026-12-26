@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Запуск HealthAI (macOS/Linux): Ollama с весами в ./models/ollama, затем приложение.
+# Запуск HealthAI (macOS/Linux). Модели готовит само приложение при старте.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -22,15 +22,13 @@ _needs_first_time_setup() {
 
 if _needs_first_time_setup; then
   echo ""
-  echo "Первый запуск: установка зависимостей, Ollama и моделей (./setup.sh)..."
+  echo "Первый запуск: установка зависимостей Python (./setup.sh)..."
   echo ""
   bash "${SCRIPT_DIR}/setup.sh" || exit 1
 fi
 
 chmod +x "${SCRIPT_DIR}/main.py" 2>/dev/null || true
 chmod +x "${SCRIPT_DIR}/setup.sh" 2>/dev/null || true
-chmod +x "${SCRIPT_DIR}/scripts/ensure_ollama_models.sh" 2>/dev/null || true
-
 PYTHON_BIN=""
 if [ -x "${SCRIPT_DIR}/venv/bin/python3" ]; then
   PYTHON_BIN="${SCRIPT_DIR}/venv/bin/python3"
@@ -41,9 +39,6 @@ elif [ -x "${SCRIPT_DIR}/.venv/bin/python3" ]; then
   # shellcheck source=/dev/null
   source "${SCRIPT_DIR}/.venv/bin/activate"
 fi
-
-# shellcheck source=/dev/null
-source "${SCRIPT_DIR}/scripts/ensure_ollama_models.sh"
 
 if [ -n "${PYTHON_BIN}" ]; then
   exec "${PYTHON_BIN}" "${SCRIPT_DIR}/main.py" "$@"

@@ -13,6 +13,8 @@ from PyQt6.QtGui import QFont
 from ui.font_helpers import emoji_font_family, ui_font_family
 from ui.styles import Styles
 from ui.components.dialogs import show_error, show_message, show_warning
+from core.config import get_api_keys, save_api_credentials
+from core.services.nutrition_api import NutritionAPI
 
 
 class APIServiceCard(QWidget):
@@ -128,25 +130,23 @@ class APIServiceCard(QWidget):
             self.show_btn.setText("👁️")
 
     def test_connection(self):
-        """Тест подключения к API (симуляция)"""
+        """Проверка ключа реальным запросом к выбранному сервису."""
         api_key = self.api_key_input.text().strip()
 
         if not api_key:
             show_warning(self, "Проверка API", "Введите API ключ для проверки!")
             return
 
-        # Симуляция проверки (в реальности здесь будет запрос к API)
         self.status_label.setText("⏳ Проверка...")
         self.status_label.setStyleSheet("color: #f39c12;")
+        try:
+            save_api_credentials(self.service_id, api_key)
+            is_valid = NutritionAPI().test_connection(self.service_id)
+        except Exception:
+            is_valid = False
+        self._apply_test_result(is_valid)
 
-        from PyQt6.QtCore import QTimer
-        QTimer.singleShot(1500, lambda: self._simulate_test_result(api_key))
-
-    def _simulate_test_result(self, api_key: str):
-        """Симуляция результата теста"""
-        # Для демо считаем valid ключи длиной > 10 символов
-        is_valid = len(api_key) > 10
-
+    def _apply_test_result(self, is_valid: bool):
         if is_valid:
             self.status_label.setText("✅ Подключено")
             self.status_label.setStyleSheet("color: #2ecc71;")
@@ -171,14 +171,13 @@ class APIServiceCard(QWidget):
             show_warning(self, "Сохранение", "Введите API ключ!")
             return
 
-        settings = {
-            'api_key': api_key,
-            'enabled': True
-        }
+        try:
+            save_api_credentials(self.service_id, api_key)
+        except Exception as exc:
+            show_error(self, "Сохранение", f"Не удалось сохранить ключ: {exc}")
+            return
 
-        self.settings_saved.emit(self.service_id, settings)
-
-        # Визуальный эффект
+        self.settings_saved.emit(self.service_id, {"enabled": True})
         self.status_label.setText("✅ Сохранено")
         self.status_label.setStyleSheet("color: #2ecc71;")
 
@@ -280,8 +279,18 @@ class APIIntegrationPage(QWidget):
             ),
         ]
 
+        stored_keys = get_api_keys()
+        stored_by_service = {
+            "edamam": stored_keys.get("edamam_app_key") or stored_keys.get("edamam_key") or "",
+            "usda": stored_keys.get("usda_key") or "",
+            "spoonacular": stored_keys.get("spoonacular_key") or "",
+            "nutritionix": stored_keys.get("nutritionix_key") or "",
+        }
+
         for serv_id, name, desc, icon, key_label, docs_url in services:
             card = APIServiceCard(serv_id, name, desc, icon, key_label, docs_url)
+            if stored_by_service.get(serv_id):
+                card.api_key_input.setText(stored_by_service[serv_id])
             card.connection_tested.connect(self.handle_connection_test)
             card.settings_saved.connect(self.handle_settings_save)
             self.service_cards[serv_id] = card
@@ -343,6 +352,5 @@ class APIIntegrationPage(QWidget):
         pass
 
     def handle_settings_save(self, service_id: str, settings: dict):
-        """Обработка сохранения настроек"""
-        # Здесь можно сохранить в конфиг или БД
-        print(f"Saved settings for {service_id}: {settings}")
+        """Ключ уже записан в settings.env карточкой сервиса."""
+        return

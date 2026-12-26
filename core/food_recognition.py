@@ -76,6 +76,7 @@ class FoodImageRecognizer:
         self.model_path = model_path
         self.backend: Optional[str] = None  # 'torch' | 'keras'
         self._torch_model = None
+        self._torch_preprocess = None
         self._keras_model = None
         self.imagenet_labels: List[str] = []
         self.class_labels = self._load_class_labels()
@@ -86,8 +87,10 @@ class FoodImageRecognizer:
         if default_cls.exists():
             self.imagenet_labels = default_cls.read_text(encoding="utf-8").strip().splitlines()
 
-        if model_path and Path(model_path).exists():
+        if model_path and (model_path == "torchvision:resnet50" or Path(model_path).exists()):
             self._load_model(model_path)
+        elif not model_path:
+            self._load_model("torchvision:resnet50")
 
     def _load_class_labels(self) -> List[str]:
         return [
@@ -140,14 +143,36 @@ class FoodImageRecognizer:
             'donut': {'calories': 452, 'protein': 5, 'carbs': 51, 'fat': 25, 'fiber': 2, 'serving_size': 100},
         }
 
+    def _load_torchvision_resnet50(self) -> None:
+        """Официальные веса ImageNet из torchvision, без локального .pth."""
+        from torchvision.models import ResNet50_Weights, resnet50
+
+        weights = ResNet50_Weights.DEFAULT
+        model = resnet50(weights=weights)
+        model.eval()
+        self._torch_model = model
+        self._torch_preprocess = weights.transforms()
+        self.backend = "torch"
+        categories = weights.meta.get("categories") or []
+        if categories and not self.imagenet_labels:
+            self.imagenet_labels = list(categories)
+
     def _load_model(self, model_path: str) -> None:
+        if model_path == "torchvision:resnet50":
+            try:
+                self._load_torchvision_resnet50()
+                return
+            except Exception as e:
+                print(f"PyTorch модель: {e}")
+                return
+
         p = Path(model_path)
         try:
             if p.suffix.lower() == ".pth":
                 import torch
-                import torchvision.models as tvm
+                from torchvision.models import ResNet50_Weights, resnet50
 
-                model = tvm.resnet50(weights=None)
+                model = resnet50(weights=None)
                 try:
                     state = torch.load(p, map_location="cpu", weights_only=True)
                 except TypeError:
@@ -155,6 +180,7 @@ class FoodImageRecognizer:
                 model.load_state_dict(state)
                 model.eval()
                 self._torch_model = model
+                self._torch_preprocess = ResNet50_Weights.DEFAULT.transforms()
                 self.backend = "torch"
                 return
         except Exception as e:
@@ -176,7 +202,7 @@ class FoodImageRecognizer:
         for kw, key in IMAGENET_TO_FOOD:
             if kw.lower() in low:
                 return key
-        return "salad_caesar"
+        return ""
 
     def recognize_food(self, image_path: str, top_k: int = 3) -> List[Dict]:
         if not Path(image_path).exists():
@@ -189,7 +215,7 @@ class FoodImageRecognizer:
 
         return [{
             'error': 'model_required',
-            'message': 'Нет модели в models/vision (resnet50.pth) или HEALTHAI_FOOD_MODEL_PATH.',
+            'message': 'Не удалось загрузить модель распознавания еды (torchvision ResNet50 или локальные веса).',
         }]
 
     def _pytorch_recognize(self, image_path: str, top_k: int) -> List[Dict]:
@@ -199,14 +225,17 @@ class FoodImageRecognizer:
             from PIL import Image
             from torchvision import transforms
 
-            preprocess = transforms.Compose([
-                transforms.Resize(256),
-                transforms.CenterCrop(224),
-                transforms.ToTensor(),
-                transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
-            ])
             img = Image.open(image_path).convert("RGB")
-            batch = preprocess(img).unsqueeze(0)
+            if self._torch_preprocess is not None:
+                batch = self._torch_preprocess(img).unsqueeze(0)
+            else:
+                preprocess = transforms.Compose([
+                    transforms.Resize(256),
+                    transforms.CenterCrop(224),
+                    transforms.ToTensor(),
+                    transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
+                ])
+                batch = preprocess(img).unsqueeze(0)
             with torch.no_grad():
                 logits = self._torch_model(batch)
                 probs = F.softmax(logits[0], dim=0)
@@ -219,7 +248,11 @@ class FoodImageRecognizer:
                 prob = float(top.values[i].item())
                 line = self.imagenet_labels[idx] if idx < len(self.imagenet_labels) else f"class_{idx}"
                 food_class = self._imagenet_line_to_food(line)
-                nutrition = self.nutrition_database.get(food_class, self.nutrition_database['salad_caesar'])
+                if not food_class:
+                    continue
+                nutrition = self.nutrition_database.get(food_class)
+                if not nutrition:
+                    continue
                 results.append({
                     'food_class': food_class,
                     'imagenet_label': line,
