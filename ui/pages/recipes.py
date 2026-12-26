@@ -20,6 +20,7 @@ from database.operations import (get_all_recipes, get_recipes_by_diet,
                                  search_recipes, get_user)
 from database.models import Recipe
 from ai_engine.recipe_generator import RecipeGenerator
+from ui.styles import card_stylesheet
 
 
 class RecipeCard(QFrame):
@@ -31,18 +32,25 @@ class RecipeCard(QFrame):
         self.setup_ui()
 
     def setup_ui(self):
-        self.setStyleSheet(f"""
-            QFrame {{
+        self.setObjectName("recipeCard")
+        base = card_stylesheet(
+            "recipeCard",
+            f"""
                 background-color: {COLORS['surface']};
                 border: 1px solid {COLORS['border']};
                 border-radius: 12px;
                 padding: 16px;
-            }}
-            QFrame:hover {{
+            """,
+        )
+        self.setStyleSheet(
+            base
+            + f"""
+            QFrame#recipeCard:hover {{
                 border-color: {COLORS['primary_light']};
                 background-color: {COLORS['primary_light']}10;
             }}
-        """)
+        """
+        )
         self.setCursor(Qt.CursorShape.PointingHandCursor)
 
         layout = QVBoxLayout(self)
@@ -151,7 +159,13 @@ class RecipesPage(QWidget):
 
     def create_search_panel(self) -> QFrame:
         frame = QFrame()
-        frame.setStyleSheet(f"background-color: {COLORS['surface']}; border-radius: 12px; padding: 16px;")
+        frame.setObjectName("recipesSearchCard")
+        frame.setStyleSheet(
+            card_stylesheet(
+                "recipesSearchCard",
+                f"background-color: {COLORS['surface']}; border-radius: 12px; padding: 16px;",
+            )
+        )
         layout = QHBoxLayout(frame)
         layout.setSpacing(12)
 
@@ -196,8 +210,12 @@ class RecipesPage(QWidget):
 
     def create_generate_panel(self) -> QFrame:
         frame = QFrame()
+        frame.setObjectName("recipesGenerateCard")
         frame.setStyleSheet(
-            f"background-color: {COLORS['surface']}; border-radius: 12px; padding: 16px;"
+            card_stylesheet(
+                "recipesGenerateCard",
+                f"background-color: {COLORS['surface']}; border-radius: 12px; padding: 16px;",
+            )
         )
         outer = QVBoxLayout(frame)
         outer.setSpacing(10)
